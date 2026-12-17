@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tindahan Tycoon</title>
+<meta name="claude:search" content="An idle tycoon game set on a Philippine street: run a sari-sari corner store, then grow a fleet of jeepneys on city and provincial routes. Tap to sell, hire helpers and barkers to automate, tune your markup and fares, lend on credit from a handwritten ledger, ride out typhoons, brownouts and fiestas, and pass the store down a generation for legacy bonuses. Bright hand-painted signage and an animated street scene; a clicker or incremental game like an idle business sim.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;600;700;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a loud, cheerful street game
+   IDEA a hand-painted sari-sari store and jeepney signage: flag yellow, jeep red, royal blue, chrome
+   PICTURE live street scene: the store with sachet strips and grills, tangled wires, neighbors, jeepneys rolling by, sky by game hour
+   COLOUR flag-yellow ground, royal-blue bar, jeep red for action, paper-white panels; night is deep navy with the same paints
+   TYPE Bungee (sign-painter caps) + Figtree; Kalam for the handwritten listahan
+   LAYOUT laptop: cash bar, full-bleed scene, tabs and cards left, rep/boosts/news right; phone: bar, scene, tabs, one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#0c1431);--panel:light-dark(#fffdf7,#17214a);--p2:light-dark(#fff1bf,#223063);--ink:light-dark(#1a1633,#f5f1e3);--mut:light-dark(#57526b,#aeb5d6);--line:light-dark(#1a16331f,#ffffff22);--edge:light-dark(#1a1633,#050a1f);--blue:light-dark(#1638b8,#8aa2ff);--top:light-dark(#1638b8,#0a1027);--red:#d61f35;--ok:light-dark(#11743a,#55dd8c);--bad:light-dark(#c01d30,#ff7a86);--yel:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+h1,h2,h3{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px max(16px,3vw);background:var(--top);color:#fff;border-bottom:4px solid var(--red)}
+.brand{display:flex;flex-direction:column;font-family:Bungee,Impact,sans-serif;line-height:1}
+.brand .b1{color:var(--yel);font-size:22px}.brand .b2{font-size:14px}
+.money{text-align:center}
+#cash{font-family:Bungee,Impact,sans-serif;font-size:clamp(24px,4vw,36px);line-height:1.1}
+#ps{font-weight:800;font-size:14px;color:var(--yel)}
+#ps.neg{color:#ff9aa5}
+.tbtn{display:flex;gap:6px}
+.ib{width:44px;height:44px;border-radius:12px;border:0;background:#ffffff1f;color:#fff;display:grid;place-items:center}
+.ib:hover{background:#ffffff33}
+@media(max-width:520px){.brand .b1{font-size:16px}.brand .b2{font-size:11px}.ib{width:40px;height:40px}}
+</style>
+<header class="top">
+  <div class="brand"><span class="b1">Tindahan</span><span class="b2">Tycoon</span></div>
+  <div class="money"><div id="cash" class="num">₱0</div><div id="ps" class="num">+₱0 / sec</div></div>
+  <div class="tbtn">
+    <button class="ib" id="muteB" aria-label="Toggle sound"></button>
+    <button class="ib" id="setB" aria-label="Settings and save"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M19 6h1M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="16" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/></svg></button>
+  </div>
+</header>
+
+<style>
+.scene{position:relative;height:clamp(230px,32vw,600px);overflow:hidden;background:#5fb0f0;border-bottom:6px solid var(--edge);user-select:none;-webkit-user-select:none}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;pointer-events:none}
+.ov>*{pointer-events:auto}
+.hud{position:absolute;left:10px;bottom:8px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.hud span{background:#0d1533d9;color:#fff;padding:4px 11px;border-radius:999px;font:700 13px/1.5 Figtree,sans-serif;white-space:nowrap}
+.hud span.hot{background:var(--red)}
+.hud span.gold{background:var(--yel);color:#1a1633}
+@media(max-width:520px){#hBer{display:none!important}.hud span{font-size:13px;padding:3px 9px}}
+.hitb{position:absolute;background:transparent;border:0;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hitb:focus-visible{outline:3px solid #fff}
+.fl{position:absolute;pointer-events:none!important;font:800 17px Figtree,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 2px 0 #1a1633,0 0 6px #000c;animation:up 1.1s ease-out forwards}
+.fl.big{font-size:22px;color:var(--yel)}
+.fl.neg{color:#ffb3bb}
+@keyframes up{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-64px);opacity:0}}
+.coin{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff7c0,#ffc61a 45%,#c98a00);box-shadow:inset 0 0 0 4px #a87100,0 5px 0 #0005;font:900 14px/1 Figtree,sans-serif;color:#5a3a00;animation:spin 1.4s ease-in-out infinite}
+@keyframes spin{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.3)}}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#1a1633;border:3px solid #1a1633;border-radius:14px;padding:6px 12px;font:800 15px Figtree,sans-serif;white-space:nowrap;min-height:40px;animation:bob 1.6s ease-in-out infinite}
+.bub::after{content:"";position:absolute;left:24px;bottom:-11px;border:8px solid transparent;border-top-color:#1a1633;border-bottom:0}
+@keyframes bob{50%{margin-top:-5px}}
+#sv text.js{font-family:Bungee,Impact,sans-serif;font-size:12px}
+#sv text.jp{font:800 9px Figtree,sans-serif;fill:#1a1633}
+#rain{stroke:#d7e8ff;stroke-width:2;opacity:.65;animation:rain .45s linear infinite}
+@keyframes rain{from{transform:translate(0,0)}to{transform:translate(-16px,440px)}}
+#store.bump{animation:bump .14s}
+@keyframes bump{50%{transform:translateY(3px)}}
+</style>
+<section class="scene" id="scene" aria-label="Street scene with your store">
+<svg id="sv" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMax slice">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="sk0" offset="0" stop-color="#4aa3ee"/><stop id="sk1" offset="1" stop-color="#cfeaff"/></linearGradient>
+  <pattern id="gi" width="16" height="40" patternUnits="userSpaceOnUse"><rect width="16" height="40" fill="#a7b1bd"/><rect width="7" height="40" fill="#cdd5de"/><rect x="7" width="2" height="40" fill="#8a95a2"/></pattern>
+  <pattern id="mesh" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 0L14 14M14 0L0 14" stroke="#d3d8e0" stroke-width="1.4"/></pattern>
+  <pattern id="tile" width="24" height="20" patternUnits="userSpaceOnUse"><rect width="24" height="20" fill="#cdbda3"/><path d="M0 19.5H24M23.5 0V20" stroke="#b09d80"/></pattern>
+  <pattern id="dash" width="70" height="5" patternUnits="userSpaceOnUse"><rect width="36" height="5" fill="#efe2a8"/></pattern>
+  <symbol id="jeep" viewBox="0 0 250 100" overflow="visible">
+    <ellipse cx="125" cy="99" rx="120" ry="4" fill="#0005"/>
+    <path d="M30 6V-6l10 4zM62 6V-6l10 4zM94 6V-6l10 4z" fill="#ffd23f"/>
+    <rect x="6" y="5" width="204" height="15" rx="4" fill="#e6ebf1"/>
+    <rect x="6" y="16" width="204" height="4" fill="#a9b4c1"/>
+    <rect x="150" y="-7" width="58" height="14" rx="2" fill="#fffdf4" stroke="#1a1633" stroke-width="1.5"/>
+    <path d="M8 20H204L214 48H240Q248 48 248 56V82Q248 88 242 88H8Q4 88 4 84V24Q4 20 8 20Z" fill="var(--jc,#d61f35)"/>
+    <path d="M8 20H204L206 25H4V24Q4 20 8 20Z" fill="#fff" opacity=".3"/>
+    <rect x="4" y="76" width="244" height="8" fill="#000" opacity=".2"/>
+    <polygon points="194,22 204,22 213,46 202,46" fill="#24324a"/>
+    <g fill="#1b2230"><rect x="16" y="25" width="25" height="19" rx="2"/><rect x="46" y="25" width="25" height="19" rx="2"/><rect x="76" y="25" width="25" height="19" rx="2"/><rect x="106" y="25" width="25" height="19" rx="2"/><rect x="136" y="25" width="25" height="19" rx="2"/><rect x="166" y="25" width="24" height="19" rx="2"/></g>
+    <rect x="4" y="48" width="210" height="6" fill="#ffd23f"/>
+    <rect x="4" y="55" width="210" height="3" fill="#fff"/>
+    <rect x="214" y="48" width="30" height="6" rx="2" fill="#e3e9ef"/>
+    <path d="M222 48q1-11 8-13q5-1 6 3q-4 1-4 5l2 5z" fill="#e3e9ef"/>
+    <rect x="241" y="56" width="7" height="24" rx="2" fill="#aab4c0"/>
+    <circle cx="243" cy="63" r="4" fill="#fff6c2"/>
+    <rect x="0" y="82" width="249" height="7" rx="3" fill="#d2d9e1"/>
+    <rect x="0" y="26" width="5" height="56" fill="#d2d9e1"/>
+    <circle cx="52" cy="88" r="13" fill="#17171c"/><circle cx="52" cy="88" r="6" fill="#cfd6de"/>
+    <circle cx="200" cy="88" r="13" fill="#17171c"/><circle cx="200" cy="88" r="6" fill="#cfd6de"/>
+  </symbol>
+  <symbol id="pp" viewBox="0 0 30 72" overflow="visible">
+    <ellipse cx="15" cy="71" rx="11" ry="2.5" fill="#0003"/>
+    <rect x="8" y="44" width="6" height="26" rx="3" fill="var(--pa,#2b3550)"/>
+    <rect x="16" y="44" width="6" height="26" rx="3" fill="var(--pa,#2b3550)"/>
+    <rect x="5" y="19" width="20" height="30" rx="8" fill="var(--sh,#d61f35)"/>
+    <circle cx="15" cy="10" r="8.5" fill="var(--sk,#c68a5e)"/>
+    <path d="M6.5 9q1-9 9-9q8 0 8.5 8q-5-4-17.5 1z" fill="#1d1712"/>
+  </symbol>
+</defs>
+<rect width="1200" height="440" fill="url(#sky)"/>
+<g id="stars" fill="#fff" opacity="0"></g>
+<circle id="sun" cx="980" cy="90" r="30" fill="#fff3b0"/>
+<g id="clouds" fill="#fff" opacity=".92"></g>
+<g id="far" fill="#b4c3ea"></g>
+<g id="hL">
+  <rect x="28" y="205" width="250" height="127" fill="#f29bb0"/>
+  <rect x="28" y="205" width="250" height="10" fill="#d97a93"/>
+  <polygon points="14,210 153,150 292,210" fill="#c2412d"/>
+  <polygon points="153,150 292,210 268,210 153,162" fill="#972f1f"/>
+  <rect x="62" y="236" width="70" height="52" fill="#3e5f86" stroke="#fff" stroke-width="5"/>
+  <path d="M97 236V288M62 262H132" stroke="#fff" stroke-width="3"/>
+  <rect x="172" y="246" width="56" height="86" fill="#8a5a3c"/><circle cx="218" cy="292" r="3" fill="#f3c969"/>
+  <rect x="40" y="308" width="24" height="24" fill="#c8693f"/><circle cx="52" cy="300" r="15" fill="#2f9e5a"/><circle cx="44" cy="294" r="8" fill="#43b86f"/>
+</g>
+<g id="hR">
+  <rect x="890" y="200" width="300" height="132" fill="#8fd3c0"/>
+  <rect x="905" y="120" width="270" height="82" fill="#f6dc7c"/>
+  <rect x="905" y="120" width="270" height="8" fill="#e2c35c"/>
+  <polygon points="892,124 1040,82 1190,124" fill="#2a5aa8"/>
+  <polygon points="1040,82 1190,124 1168,124 1040,92" fill="#1e4483"/>
+  <rect x="930" y="138" width="58" height="40" fill="#3e5f86" stroke="#fff" stroke-width="4"/>
+  <rect x="1092" y="138" width="58" height="40" fill="#3e5f86" stroke="#fff" stroke-width="4"/>
+  <rect x="886" y="196" width="306" height="10" fill="#efe9da"/>
+  <path id="rail" d="M892 176H1188" stroke="#fff" stroke-width="4"/>
+  <g id="laundry"></g>
+  <rect x="918" y="236" width="86" height="56" fill="#3e5f86" stroke="#fff" stroke-width="5"/>
+  <path d="M932 236V292M946 236V292M960 236V292M974 236V292M988 236V292" stroke="#e9eef5" stroke-width="2"/>
+  <rect x="1104" y="240" width="54" height="92" fill="#6b4a33"/>
+</g>
+<g>
+  <rect x="322" y="28" width="10" height="304" fill="#6f6256"/><rect x="300" y="40" width="54" height="6" fill="#6f6256"/>
+  <rect x="848" y="28" width="10" height="304" fill="#6f6256"/><rect x="826" y="40" width="54" height="6" fill="#6f6256"/>
+  <rect x="860" y="54" width="20" height="30" rx="6" fill="#7d8996"/>
+  <path d="M848 104H814" stroke="#6f6256" stroke-width="5"/><path d="M800 102h26l-4 8h-18z" fill="#3b3f48"/>
+</g>
+<g fill="none" stroke="#1d1d24" stroke-width="2">
+  <path d="M-10 58Q160 84 327 40Q590 70 853 40Q1030 70 1210 54"/>
+  <path d="M-10 64Q160 92 327 46Q590 76 853 46Q1030 78 1210 60"/>
+  <path d="M-10 70Q160 100 327 52Q590 82 853 52Q1030 86 1210 66"/>
+  <path d="M312 52c22 16 34-12 44 6s-30 14-38 0c-6-10 14-16 22-6" stroke-width="1.6"/>
+  <path d="M838 52c22 16 34-12 44 6s-30 14-38 0" stroke-width="1.6"/>
+</g>
+<g id="store">
+  <rect x="398" y="158" width="404" height="174" fill="#2f6fd6"/>
+  <rect x="398" y="296" width="404" height="36" fill="#21509f"/>
+  <rect x="398" y="158" width="404" height="9" fill="#1d4a94"/>
+  <rect x="432" y="176" width="336" height="116" fill="#2a1d16"/>
+  <g id="shelf"></g>
+  <g id="sachets"></g>
+  <rect x="432" y="176" width="128" height="116" fill="url(#mesh)"/>
+  <rect x="640" y="176" width="128" height="116" fill="url(#mesh)"/>
+  <rect x="560" y="176" width="80" height="66" fill="url(#mesh)"/>
+  <rect x="428" y="172" width="344" height="124" fill="none" stroke="#e9eef5" stroke-width="7"/>
+  <path d="M560 176V292M640 176V242M560 242H640" stroke="#e9eef5" stroke-width="4"/>
+  <rect x="420" y="290" width="360" height="12" fill="#d8b07a"/>
+  <rect x="420" y="301" width="360" height="4" fill="#a37a4b"/>
+  <polygon points="382,163 818,163 806,134 394,134" fill="url(#gi)"/>
+  <rect x="382" y="160" width="436" height="5" fill="#7c8793"/>
+  <rect x="442" y="128" width="8" height="10" fill="#6b4a33"/><rect x="750" y="128" width="8" height="10" fill="#6b4a33"/>
+  <rect x="406" y="72" width="388" height="62" rx="8" fill="#fffdf4" stroke="#d61f35" stroke-width="5"/>
+  <text x="600" y="105" text-anchor="middle" font-family="Bungee,Impact,sans-serif" font-size="27" fill="#d61f35">SARI-SARI STORE</text>
+  <text id="ownerT" x="600" y="126" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="16" fill="#1638b8">ni Aling Rosa</text>
+  <g transform="rotate(-4 716 318)"><rect x="660" y="306" width="112" height="25" fill="#ead6ab" stroke="#a37a4b"/><text x="716" y="324" text-anchor="middle" font-family="Kalam,cursive" font-weight="700" font-size="14" fill="#1a1633">Utang? Bukas na</text></g>
+  <g id="pQR" display="none"><rect x="446" y="306" width="22" height="22" fill="#fff"/><path d="M449 309h6v6h-6zM459 309h6v6h-6zM449 319h6v6h-6zM460 320h2v2h-2zM463 323h2v2h-2z" fill="#1a1633"/></g>
+</g>
+<g id="props">
+  <g fill="#d61f35"><rect x="348" y="300" width="38" height="6" rx="2"/><path d="M351 306l-4 25h5l5-22zM383 306l4 25h-5l-5-22z"/><path d="M352 300q1-26 6-30h22q5 4 5 30z" opacity=".92"/></g>
+  <rect x="806" y="306" width="46" height="25" fill="#f2b705" stroke="#b88400" stroke-width="2"/>
+  <rect x="810" y="282" width="46" height="25" fill="#f2b705" stroke="#b88400" stroke-width="2"/>
+  <g fill="#7a2416"><circle cx="818" cy="280" r="3.5"/><circle cx="828" cy="280" r="3.5"/><circle cx="838" cy="280" r="3.5"/><circle cx="848" cy="280" r="3.5"/></g>
+  <g id="pVid" display="none"><rect x="814" y="236" width="38" height="42" rx="4" fill="#1d1f27"/><circle cx="833" cy="252" r="9" fill="#3b3f4c"/><circle cx="833" cy="252" r="4" fill="#ffd23f"/><circle cx="833" cy="270" r="4" fill="#3b3f4c"/></g>
+  <g id="pGen" display="none"><rect x="236" y="300" width="52" height="32" rx="3" fill="#ff7a1a"/><rect x="242" y="306" width="22" height="14" fill="#2b2f38"/><circle cx="276" cy="313" r="5" fill="#2b2f38"/></g>
+</g>
+<rect x="0" y="330" width="1200" height="20" fill="url(#tile)"/>
+<rect x="0" y="348" width="1200" height="5" fill="#e6dfd0"/>
+<rect x="0" y="353" width="1200" height="87" fill="#3a3e47"/>
+<rect x="0" y="394" width="1200" height="5" fill="url(#dash)"/>
+<g id="ppl"></g>
+<g id="laneF"></g>
+<g id="laneN"></g>
+<g id="rain" display="none"></g>
+<rect id="night" width="1200" height="440" fill="#0a1440" opacity="0" pointer-events="none"/>
+<g id="lights" opacity="0" pointer-events="none">
+  <rect x="432" y="176" width="336" height="116" fill="#ffcf6e" opacity=".28"/>
+  <circle cx="813" cy="116" r="44" fill="#ffe9a0" opacity=".35"/><circle cx="813" cy="110" r="6" fill="#fff6c8"/>
+  <g fill="#ffe8a3" opacity=".8"><rect x="62" y="236" width="70" height="52"/><rect x="930" y="138" width="58" height="40"/><rect x="918" y="236" width="86" height="56"/></g>
+</g>
+<g id="xmas" display="none" pointer-events="none"></g>
+</svg>
+<div class="ov" id="ov">
+  <button class="hitb" id="hit" aria-label="Tap the store to sell by hand"></button>
+  <div class="hud" id="hud"><span id="hClock"></span><span id="hWx"></span><span id="hDsl" hidden></span><span id="hTag" hidden></span><span id="hBer" class="gold" hidden>Ber months +10%</span></div>
+  <button class="bub" id="bub" hidden>Pautang po!</button>
+</div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;padding:18px max(16px,3vw) 48px;max-width:1360px;margin:0 auto}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 8px 8px 0;margin:-8px 0 10px;scrollbar-width:none;scroll-margin-top:84px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--edge);background:var(--panel);font-weight:800;position:relative;box-shadow:0 3px 0 var(--edge)}
+.tab[aria-selected=true]{background:var(--red);color:#fff}
+.tab .bd{position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:11px;background:var(--top);color:#fff;font-size:13px;line-height:22px;padding:0 6px;border:2px solid var(--bg)}
+.hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px}
+.hrow h2{font-size:clamp(22px,3vw,30px)}
+.hint{color:var(--mut);font-size:14px;margin:4px 0}
+.seg{display:inline-flex;border:2px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--panel)}
+.seg button{min-height:40px;min-width:48px;padding:0 10px;border:0;background:none;font-weight:800}
+.seg button+button{border-left:2px solid var(--edge)}
+.seg button[aria-pressed=true]{background:var(--edge);color:#fff}
+.btn{min-height:44px;border-radius:12px;border:2px solid var(--edge);font-weight:800;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 3px 0 var(--edge);background:var(--yel);color:#1a1633;text-align:left;line-height:1.2}
+.btn b{white-space:nowrap;flex:none}
+.btn span{overflow-wrap:anywhere}
+.btn:active:not([disabled]){transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+.btn[disabled]{background:var(--p2);color:var(--mut);box-shadow:none;cursor:not-allowed;border-color:var(--line)}
+.btn.blue{background:#1638b8;color:#fff}
+.btn.red{background:#d61f35;color:#fff}
+.btn.ghost{background:var(--panel);color:var(--ink)}
+.btn.blue[disabled],.btn.red[disabled]{background:var(--p2);color:var(--mut)}
+.tag{flex:1 1 140px;display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:12px;background:var(--p2);font-weight:700;font-size:14px}
+.tag::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.lnk{background:none;border:0;padding:0;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:0}
+.tool{background:var(--panel);border:2px solid var(--edge);border-radius:18px;padding:16px;box-shadow:0 4px 0 var(--edge);margin:18px 0}
+.th{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.th h2{font-size:24px}
+.big{font-family:Bungee,Impact,sans-serif;font-size:26px}
+.row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:10px}
+.row3>div{background:var(--p2);border-radius:12px;padding:8px 12px}
+.row3 span{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.row3 b{font-size:18px}
+.good{color:var(--ok)}.neg{color:var(--bad)!important}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:4px 0}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#2fbf71,#ffd23f 45%,#d61f35);border:2px solid var(--edge)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:#fff;border:3px solid var(--edge);box-shadow:0 2px 0 var(--edge)}
+input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#2fbf71,#ffd23f 45%,#d61f35);border:2px solid var(--edge)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--edge)}
+.fig{position:relative;min-height:150px;margin-top:6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig .ln{fill:none;stroke-width:3;stroke-linejoin:round}
+.fig .c1{stroke:var(--red)}.fig .c2{stroke:var(--blue)}
+.fig .dot.c1{fill:var(--red)}.fig .dot.c2{fill:var(--blue)}
+.fig .dot{stroke:var(--panel);stroke-width:3}
+.fig .ar{fill:color-mix(in srgb,var(--red) 18%,transparent)}
+.fig .mk{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 4}
+.fig .zl{stroke:var(--mut);stroke-width:1}
+.fig .bandr{fill:color-mix(in srgb,var(--red) 12%,transparent)}
+.fig text{font:700 13px Figtree,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.fig text.c1t{fill:var(--red)}.fig text.c2t{fill:var(--blue)}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;cursor:pointer;margin-top:8px}
+.sw input{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:var(--p2);border:2px solid var(--edge);position:relative;flex:none;margin:0;cursor:pointer}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--edge);transition:transform .15s}
+.sw input:checked{background:#2fbf71}.sw input:checked::after{transform:translateX(20px);background:#fff}
+.more{text-align:center;color:var(--mut);font-weight:700;margin:16px 0}
+</style>
+<main class="main">
+<div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Game sections"></nav>
+  <div id="pane" role="tabpanel"></div>
+</div>
+
+<style>
+.side{display:flex;flex-direction:column;gap:16px}
+.box{background:var(--panel);border:2px solid var(--edge);border-radius:18px;padding:14px 16px;box-shadow:0 4px 0 var(--edge)}
+.box h3{font-size:18px;margin-bottom:8px}
+.meter{height:16px;border-radius:8px;background:var(--p2);border:2px solid var(--edge);overflow:hidden;position:relative}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#d61f35,#ffd23f,#2fbf71);background-size:300px 100%;transition:width .3s}
+.meter b{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--edge)}
+.rt{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-top:6px;gap:8px}
+#boosts{display:flex;flex-direction:column;gap:8px}
+.bst{background:var(--p2);border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700}
+.bst div{display:flex;justify-content:space-between;gap:8px}
+.bst em{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:4px;overflow:hidden}
+.bst em i{display:block;height:100%;background:var(--red)}
+.bst.bad em i{background:var(--mut)}
+.none{color:var(--mut);font-size:14px;margin:0}
+#news{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
+#news li{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+#news li small{display:block;color:var(--mut);font-size:13px;font-weight:700}
+@media(max-width:980px){.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}}
+</style>
+<aside class="side">
+  <section class="box">
+    <h3>Suki rep</h3>
+    <div class="meter" aria-hidden="true"><i id="repBar"></i><b id="repTgt"></b></div>
+    <div class="rt"><span id="repTxt" class="num"></span><span id="repDir"></span></div>
+    <p class="hint" id="payTxt"></p>
+  </section>
+  <section class="box"><h3>Ngayon</h3><div id="boosts"></div></section>
+  <section class="box"><h3>Balita</h3><ol id="news"></ol></section>
+</aside>
+</main>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{--pc:#d61f35;display:grid;grid-template-columns:68px minmax(0,1fr);grid-template-areas:"i c" "a a";gap:12px 14px;align-items:center;background:var(--panel);border:2px solid var(--edge);border-radius:18px;padding:14px;box-shadow:0 4px 0 var(--edge)}
+.card.jc{grid-template-columns:108px minmax(0,1fr)}
+.ico{grid-area:i;position:relative;width:68px;height:68px;border:0;padding:0;background:none;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.ico .rg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ico .gl{position:absolute;left:12px;top:12px;width:44px;height:44px;transition:transform .08s}
+.ico:active .gl{transform:scale(.86)}
+.rg .bgc{fill:var(--p2);stroke:var(--line);stroke-width:6}
+.rg .fgc{fill:none;stroke:var(--pc);stroke-width:6;stroke-linecap:round;stroke-dasharray:176;stroke-dashoffset:176}
+.pulse .ico::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--red);animation:pl 1.2s ease-out infinite}
+@keyframes pl{from{transform:scale(.85);opacity:1}to{transform:scale(1.2);opacity:0}}
+.jico{width:108px;height:56px;border-radius:12px;background:var(--p2)}
+.jico svg{position:absolute;left:4px;top:6px;width:100px;height:44px}
+.jico .jbar{position:absolute;left:6px;right:6px;bottom:4px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.jico .jbar i{display:block;height:100%;width:0;background:var(--pc)}
+.ct{grid-area:c}
+.nm{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.nm b{font-size:18px;font-weight:800;line-height:1.2}
+.lv{font-weight:800;color:var(--mut);font-size:14px;white-space:nowrap}
+.sub{font-size:14px;color:var(--mut);margin:2px 0 6px}
+.pl{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:800;margin-bottom:4px}
+.pl span{white-space:nowrap}
+.pl .tm{color:var(--mut)}
+.prog{height:12px;border-radius:6px;background:var(--p2);overflow:hidden;border:2px solid var(--edge)}
+.prog i{display:block;height:100%;width:0;background:var(--pc)}
+.fast .prog i{width:100%!important;background:repeating-linear-gradient(-45deg,var(--pc) 0 8px,color-mix(in srgb,var(--pc),#fff 40%) 8px 16px);background-size:22.6px 100%;animation:slide .5s linear infinite}
+@keyframes slide{to{background-position:22.6px 0}}
+.ms{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:6px;font-weight:700}
+.ms em{flex:1;height:5px;border-radius:3px;background:var(--p2);overflow:hidden}
+.ms em i{display:block;height:100%;background:var(--blue)}
+.ms span{white-space:nowrap}
+.acts{grid-area:a;display:flex;flex-wrap:wrap;gap:8px}
+.acts .btn,.acts .tag{flex:1 1 170px}
+.lock{background:color-mix(in srgb,var(--panel) 70%,transparent);border-style:dashed;box-shadow:none}
+.lock .gl{filter:grayscale(1);opacity:.5}
+.tapb{width:100%;justify-content:center;font-size:20px;font-family:Bungee,Impact,sans-serif;font-weight:400;margin-top:12px;min-height:56px}
+.tapb span{font:700 14px Figtree,sans-serif;opacity:.9}
+.teaser{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--top);color:#fff;border-color:var(--edge)}
+.teaser h2{color:var(--yel);font-size:24px}
+.teaser p{margin:6px 0 0}
+.teaser svg{width:170px;height:76px}
+@media(max-width:520px){.teaser{grid-template-columns:1fr}.teaser svg{width:150px}}
+</style>
+
+<style>
+.req{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 16px;align-items:start;border-color:var(--red);border-width:3px}
+.req .acts{grid-column:1/-1}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:400 20px Bungee,Impact,sans-serif;color:#fff;background:var(--a,#1638b8);border:3px solid var(--edge)}
+.q{font-family:Kalam,cursive;font-size:20px;line-height:1.3;margin:4px 0}
+.stars{color:#e6a800;letter-spacing:1px;white-space:nowrap}
+.note{background:repeating-linear-gradient(#fffdf2 0 31px,#a9c8f5 31px 32px);color:#1a1633;border-radius:6px 16px 16px 6px;padding:32px 14px 18px 50px;position:relative;font-family:Kalam,cursive;font-size:18px;border:2px solid var(--edge);box-shadow:0 4px 0 var(--edge);overflow-x:auto}
+.note::before{content:"";position:absolute;left:38px;top:0;bottom:0;width:2px;background:#f08a8a}
+.note table{width:100%;border-collapse:collapse;line-height:32px}
+.note th{text-align:left;font-weight:700;color:#c01d30;font-size:16px}
+.note td,.note th{padding:0 8px 0 0;vertical-align:top}
+.note td.r,.note th.r{text-align:right}
+.note .st-paid{color:#11743a}.note .st-late{color:#b45f00}.note .st-default{color:#c01d30;text-decoration:line-through}
+.note button{font:700 15px Figtree,sans-serif;min-height:30px;border-radius:8px;border:2px solid #1a1633;background:#ffd23f;color:#1a1633;padding:0 10px}
+.note button[disabled]{opacity:.45;cursor:not-allowed}
+.nbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
+.nb{display:flex;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--edge);border-radius:14px;padding:8px 10px}
+.nb .av{width:40px;height:40px;font-size:14px;border-width:2px}
+.nb b{display:block;font-size:15px;line-height:1.2}
+@media(max-width:600px){.note{padding-left:44px;font-size:17px}.note::before{left:32px}.stack thead{display:none}.stack tr{display:grid;padding:2px 0 14px}.stack td{display:flex;justify-content:space-between;gap:12px;text-align:right!important}.stack td::before{content:attr(data-l);color:#c01d30;font-weight:700}.stack td:empty{display:none}}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.up{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:4px 12px;background:var(--panel);border:2px solid var(--edge);border-radius:16px;padding:12px;box-shadow:0 4px 0 var(--edge)}
+.up .ui{grid-row:1/3;width:52px;height:52px;border-radius:14px;background:var(--p2);display:grid;place-items:center}
+.up .ui svg{width:38px;height:38px}
+.up b{font-size:16px;line-height:1.25}
+.up p{margin:0;font-size:14px;color:var(--mut)}
+.up .btn{grid-column:1/-1;margin-top:8px}
+.owned{columns:2 240px;margin:10px 0 0;padding-left:20px;font-size:14px}
+summary{cursor:pointer;font-weight:800;min-height:32px}
+.pam-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.pam-top>div{background:var(--p2);border-radius:14px;padding:10px 14px}
+.pam-top span{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.pam-top b{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:clamp(20px,3vw,30px);line-height:1.15}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
+.line .gn{display:flex;align-items:center;gap:8px;background:var(--p2);border-radius:999px;padding:4px 12px 4px 4px;font-weight:700;font-size:14px}
+.line .gn .av{width:32px;height:32px;font-size:12px;border-width:2px}
+.line .gn.cur{background:var(--red);color:#fff}
+.line .gn.nx{opacity:.6;border:2px dashed var(--edge);background:none}
+.line .ar{color:var(--mut);font-weight:800}
+.claim{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin:14px 0}
+.claim b{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:36px;color:var(--red)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px}
+.kv>div{background:var(--panel);border:2px solid var(--edge);border-radius:14px;padding:10px 14px}
+.kv span{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.kv b{font-size:20px}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:10px}
+.ac{display:flex;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--edge);border-radius:14px;padding:8px 10px}
+.ac svg{width:40px;height:44px;flex:none}
+.ac b{display:block;font-size:14px;line-height:1.2}
+.ac small{color:var(--mut);font-size:13px;line-height:1.25;display:block}
+.ac.off{opacity:.55;border-style:dashed}
+.mwrap{position:fixed;inset:0;z-index:50;background:#0a1027b8;display:grid;place-items:center;padding:16px}
+.mbox{background:var(--panel);border:3px solid var(--edge);border-radius:22px;max-width:470px;width:100%;padding:22px;box-shadow:0 6px 0 var(--edge);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.mbox h2{font-size:clamp(22px,4vw,28px);margin:6px 0 8px}
+.mart{width:84px;height:84px;border-radius:20px;background:var(--p2);display:grid;place-items:center;border:2px solid var(--edge)}
+.mart svg{width:64px;height:64px}
+.mtx{font-size:16px}
+.mtx p{margin:8px 0}
+.mch{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.mch .btn{justify-content:center;text-align:center}
+.mbox.letter{background:repeating-linear-gradient(#fffdf2 0 29px,#b9d3f7 29px 30px);color:#1a1633;font-family:Kalam,cursive;font-size:19px;line-height:30px}
+.mbox.letter h2{font-family:Kalam,cursive;font-weight:700;font-size:28px;color:#c01d30}
+.mbox.letter .mtx{font-size:19px}
+.mbox.letter ul{margin:4px 0;padding-left:22px}
+.fld{display:block;margin:12px 0}
+.fld span{display:block;font-weight:800;font-size:14px;margin-bottom:4px}
+.fld input,.fld textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid var(--edge);background:var(--bg);color:var(--ink)}
+.fld textarea{min-height:76px;font-family:ui-monospace,monospace;font-size:13px;resize:vertical;background:var(--p2)}
+.swt{display:flex;flex-wrap:wrap;gap:8px}
+.swt button{width:44px;height:44px;border-radius:12px;border:3px solid var(--edge);background:var(--c)}
+.swt button[aria-pressed=true]{outline:3px solid var(--red);outline-offset:2px}
+.mrow{display:flex;flex-wrap:wrap;gap:8px}
+.mrow .btn{flex:1 1 120px;justify-content:center}
+#toasts{position:fixed;right:16px;bottom:16px;left:16px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.toast{background:var(--top);color:#fff;border:3px solid var(--yel);border-radius:14px;padding:10px 14px;font-weight:700;max-width:340px;box-shadow:0 4px 0 #0006;animation:tin .25s ease-out}
+.toast b{color:var(--yel)}
+@keyframes tin{from{transform:translateY(14px);opacity:0}}
+</style>
+<div class="mwrap" id="modal" hidden><div class="mbox" id="mBox" role="dialog" aria-modal="true" aria-labelledby="mT"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=q=>document.querySelector(q);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const KEY='tindahan-tycoon-v1';
+
+/* ---------- game data ---------- */
+const P=[
+ {id:'kendi',name:'Kendi',en:'Candy by the piece',cost:4,g:1.07,rev:1,t:.7,mgr:'Ate Joy',mc:250,col:'#ff5d8f'},
+ {id:'kape',name:'Kape 3-in-1',en:'Coffee sachets, tingi style',cost:60,g:1.15,rev:15,t:2,mgr:'Kuya Ben',mc:5000,col:'#8a5232'},
+ {id:'canton',name:'Pancit canton',en:'Instant noodles for merienda',cost:720,g:1.14,rev:140,t:4,mgr:'Lola Pacing',mc:6e4,col:'#f2b705'},
+ {id:'pandesal',name:'Pandesal',en:'Warm bread rolls, best at dawn',cost:8640,g:1.13,rev:1300,t:8,mgr:'Tito Boy',mc:7e5,col:'#c98a4b'},
+ {id:'soft',name:'Softdrinks',en:'Ice-cold, in plastic bags',cost:103680,g:1.12,rev:12000,t:15,mgr:'Aling Nena',mc:8e6,col:'#d61f35'},
+ {id:'eload',name:'E-load',en:'Prepaid phone load',cost:1.24e6,g:1.11,rev:1.1e5,t:30,mgr:'Junjun',mc:1e8,col:'#1f9ad6'},
+ {id:'bigas',name:'Bigas',en:'Rice by the kilo',cost:1.49e7,g:1.10,rev:1.05e6,t:60,mgr:'Nanay Cora',mc:1.5e9,col:'#9a8758'},
+ {id:'lpg',name:'LPG tangke',en:'Cooking gas, delivered',cost:1.79e8,g:1.09,rev:1e7,t:120,mgr:'Mang Tonyo',mc:2e10,col:'#1f4fd6'},
+];
+const R=[
+ {name:'Poblacion – Palengke',pl:'PALENGKE',cost:1.2e5,g:1.12,rev:9000,t:6,bk:'Totoy',bc:1.5e6},
+ {name:'Cubao – Quiapo',pl:'QUIAPO',cost:1.8e6,g:1.12,rev:1.15e5,t:12,bk:'Pareng Dado',bc:2.5e7},
+ {name:'Baclaran – Lawton',pl:'LAWTON',cost:2.6e7,g:1.11,rev:1.3e6,t:24,bk:'Inday Bebs',bc:3.5e8},
+ {name:'Fairview – Quiapo',pl:'FAIRVIEW',cost:3.8e8,g:1.11,rev:1.6e7,t:45,bk:'Kuya Lando',bc:5e9},
+ {name:'Alabang – Zapote',pl:'ZAPOTE',cost:5.5e9,g:1.10,rev:2.2e8,t:80,bk:'Manong Erning',bc:7e10},
+ {name:'Baguio – La Trinidad',pl:'BAGUIO',cost:8e10,g:1.10,rev:3.2e9,t:150,bk:'Manang Ines',bc:1e12},
+];
+const JCOL=['#d61f35','#1f4fd6','#f2b705','#7a2bc2','#ff6b1a','#0f8a7e','#e9edf2','#14213d'];
+const SIGNS=['Katas ng Saudi','God Bless Our Trip','Hari ng Kalsada','Biyaheng Langit','Sweet Lover',"Mama's Boy",'Lucky 7','Anak ni Inday','Dalawang Puso','Sa Diyos Lahat',"Kuya's Pride",'Lakbay Pinoy','Pogi Express','Bunso ko'];
+const OWNERS=['Aling Rosa','Mang Pido','Ate Lorna','Kuya Paeng','Inday Mae','Mang Caloy','Aling Tess','Kuya Migo','Ate Bea','Lolo Ambo'];
+const NB0=[{n:'Aling Bebang',t:4},{n:'Mang Ramon',t:5},{n:'Ate Marites',t:2},{n:'Kuya Jhun',t:3},{n:'Tita Precy',t:3},{n:'Lolo Isko',t:4},{n:'Bossing Dodong',t:1},{n:'Inday Lyn',t:3}];
+const AVC=['#d61f35','#1638b8','#0f8a7e','#7a2bc2','#ff6b1a','#8a5232','#c2185b','#14213d'];
+const ASKS=['Pautang muna ng bigas, babayaran ko sa kinsenas!','Ilista mo muna, suki naman ako!','Pang-load lang, promise sa sweldo!','May bisita kami, kulang ang pang-ulam. Ilista mo na lang?','Bukas na bukas, bayad agad! Promise talaga.','Pang-merienda lang ng mga bata, sa sweldo ko babayaran.'];
+const U=[
+ ['u1','Garapon ng kendi','Glass candy jars on the counter. Kendi ×3',150,['p',0,3]],
+ ['u2','Karatulang pinintahan','A proper hand-painted sign. All paninda ×2',1500,['store',2]],
+ ['u3','Thermos ng mainit na tubig','Hot water ready for every sachet. Kape ×3',12000,['p',1,3]],
+ ['u4','Bagong kuwaderno','A fresh listahan notebook. Credit defaults halved',3e4,['trust',.5]],
+ ['u5','Bisikleta ni Junjun','A delivery bike. Hand sales ×5',6e4,['tap',5]],
+ ['u6','Kalan na de-gas','Cook canton to order. Pancit canton ×3',1.5e5,['p',2,3]],
+ ['u7','Parol at Christmas lights','The whole street stops to look. Everything ×1.5',4e5,['all',1.5]],
+ ['u8','Panaderya tie-up','Fresh trays every dawn. Pandesal ×3',1.8e6,['p',3,3]],
+ ['u9','Generator set','Brownouts and typhoons hurt far less',4e6,['gen']],
+ ['u10','QR payment sa pader','Scan-to-pay on the wall. All paninda ×2',6e6,['store',2]],
+ ['u11','Stainless na katawan','Gleaming steel bodies. Jeepneys ×2',9e6,['jeep',2]],
+ ['u12','Disco sound system','Bass that pulls riders in. Ridership +15%',2e7,['fill',.15]],
+ ['u13','Chest freezer','Truly ice-cold. Softdrinks ×3',2.2e7,['p',4,3]],
+ ['u14','Euro-4 na makina','Cleaner, thriftier engines. Fuel cost −40%',6e7,['fuel',.6]],
+ ['u15','Pamangkin na bantay','Your nephew minds things while you are away. Offline earnings: 12 hours at full rate',1.2e8,['off',12,1]],
+ ['u16','Airbrush art','Murals on every jeep. Ridership +15%',3e8,['fill',.15]],
+ ['u17','Load retailer SIM','Wholesale load wallet. E-load ×3',3e8,['p',5,3]],
+ ['u18','Videoke sa labas','The tambay never leave. All paninda ×3',9e8,['store',3]],
+ ['u19','Dispatch app','Smarter scheduling. Jeep trips twice as fast',2.5e9,['jspd',2]],
+ ['u20','Bigasan wholesale','Rice by the truckload. Bigas ×3',5e9,['p',6,3]],
+ ['u21','Bodega sa second floor','Room for everything. Everything ×2',2e10,['all',2]],
+ ['u22','LPG supplier tie-up','Direct from the refiller. LPG ×3',6e10,['p',7,3]],
+ ['u23','Garahe at mekaniko','Your own garage and mechanic. Jeepneys ×3',2e11,['jeep',3]],
+ ['u24','Mabuting pakikisama','Known as the fairest store in town. Suki rep +15',8e11,['rep',15]],
+ ['u25','Transport cooperative','Your fleet joins a co-op. Jeepneys ×3',5e12,['jeep',3]],
+ ['u26','Mini-grocery conversion','Aircon, aisles, a real counter. All paninda ×3',1e13,['store',3]],
+ ['u27','Barangay landmark','Your corner is on every map. Everything ×3',1e15,['all',3]],
+].map(([id,n,d,c,f])=>({id,n,d,c,f}));
+const MS=[10,25,50,75,100,150,200,250,300,400,500,600,700,800,900,1000];
+const SPD=new Set([25,50,100,200]);
+
+let s;
+const S0=()=>({v:1,cash:5,life:0,taps:0,clock:0,
+ p:P.map((_,i)=>({n:i?0:1,m:0,pr:0,on:0})),
+ r:R.map((_,i)=>({n:0,b:0,pr:0,on:0,sg:SIGNS[i],c:JCOL[i]})),
+ up:{},ach:{},pam:0,gen:1,owner:OWNERS[0],line:[],patong:.25,fare:1,night:1,rep:55,gm:420,day:1,diesel:62.4,dHist:[62.4],
+ wx:'sun',wxT:150,boosts:[],ledger:[],nb:NB0.map(o=>({...o})),req:null,reqT:80,evT:150,coinT:35,
+ st:{lent:0,lentAmt:0,repaid:0,def:0,coins:0,typh:0,pay:0,maxPS:0,trips:0,scam:0},hist:[],news:[],mute:0,intro:0,buy:1,tab:'store',t:0});
+
+function merge(d,o){
+ if(!o||typeof o!=='object')return d;
+ for(const k in d){
+  if(!(k in o))continue;const a=d[k],b=o[k];
+  if(Array.isArray(a)){ if(!Array.isArray(b))continue; d[k]=(k==='p'||k==='r'||k==='nb')?a.map((x,i)=>b[i]&&typeof b[i]==='object'?{...x,...b[i]}:x):b }
+  else if(a&&typeof a==='object'){ if(b&&typeof b==='object')d[k]={...a,...b} }
+  else if(a===null||typeof a===typeof b) d[k]=b;
+ }
+ return d;
+}
+
+/* ---------- formatting ---------- */
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
+function fmt(n){if(!isFinite(n))return '∞';if(n<1000)return n<10&&n%1>.05?n.toFixed(1):Math.floor(n).toLocaleString('en-US');const e=Math.min(Math.floor(Math.log10(n)/3),SUF.length-1);const v=n/1000**e;return (v<10?v.toFixed(2):v<100?v.toFixed(1):Math.floor(v))+SUF[e]}
+const peso=n=>(n<0?'−₱':'₱')+fmt(Math.abs(n));
+function fmtT(x){if(x<10)return Math.max(0,x).toFixed(1)+'s';if(x<60)return Math.ceil(x)+'s';if(x<3600)return Math.floor(x/60)+'m '+Math.floor(x%60)+'s';return Math.floor(x/3600)+'h '+Math.floor(x%3600/60)+'m'}
+function clk(gm){const h=Math.floor(gm/60)%24,m=Math.floor(gm%60);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`}
+const initials=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const stars=t=>'★'.repeat(t)+'☆'.repeat(5-t);
+
+/* ---------- economy ---------- */
+let M={};
+function recalc(){
+ M={p:P.map(()=>1),store:1,jeep:1,all:1,tap:1,fuel:1,jspd:1,fill:0,trust:1,gen:0,offH:2,offE:.5,rep:0};
+ for(const u of U){if(!s.up[u.id])continue;const f=u.f;
+  if(f[0]==='p')M.p[f[1]]*=f[2];else if(f[0]==='fill')M.fill+=f[1];else if(f[0]==='rep')M.rep+=f[1];else if(f[0]==='gen')M.gen=1;else if(f[0]==='off'){M.offH=f[1];M.offE=f[2]}else M[f[0]]*=f[1]}
+}
+const ber=()=>new Date().getMonth()>=8;
+const xmasOn=()=>ber()||!!s.up.u7;
+const glob=()=>M.all*(1+.02*s.pam)*(1+.01*Object.keys(s.ach).length);
+function bm(t){let m=1;for(const b of s.boosts)if(b.t===t)m*=b.m;return m}
+const hour=()=>s.gm/60;
+function hourStore(i){const h=hour();let m=h<5?.45:h<9?1.15:h<17?1:h<21?1.3:.7;if(h>=5&&h<9){if(i===3)m*=2;if(i===1)m*=1.5}return m}
+const wet=()=>s.wx==='rain'||s.wx==='storm';
+function wxStore(i){if(!wet())return 1;return i===1||i===2?1.6:i===4?.6:1}
+const repT=p=>clamp(100-160*(p-.15)+M.rep,0,100);
+const repTarget=()=>repT(s.patong);
+const repF=r=>.5+r/100;
+const patF=p=>(p/.25)*Math.exp(-2.5*(p-.25));
+function storeM(i){return M.p[i]*M.store*glob()*(ber()?1.1:1)*patF(s.patong)*repF(s.rep)*hourStore(i)*wxStore(i)*bm('store')*bm('p'+i)*bm('all')}
+function msInfo(n){let sp=0,pf=0;for(const m of MS)if(n>=m){SPD.has(m)?sp++:pf++}const nx=MS.find(m=>m>n);const pv=[0,...MS].filter(m=>m<=n).pop();return{sp,pf,nx,pv,nxt:nx?(SPD.has(nx)?'speed ×2':'profit ×2'):null}}
+function pRev(i){const o=s.p[i];if(!o.n)return 0;return P[i].rev*o.n*2**msInfo(o.n).pf*storeM(i)}
+const pTime=i=>P[i].t/2**msInfo(s.p[i].n).sp;
+const rush=()=>{const h=hour();return(h>=6&&h<9)||(h>=17&&h<20)};
+const nightT=()=>{const h=hour();return h>=22||h<5};
+const rideBase=()=>.8+M.fill+(wet()?.2:0)+(rush()?.2:0);
+const rider=f=>Math.min(1,rideBase()*Math.exp(-1.8*(f-1)));
+const hourJeep=()=>nightT()?.35:1;
+function jBase(i){const o=s.r[i];return R[i].rev*o.n*2**msInfo(o.n).pf*M.jeep*glob()}
+const fuelShare=()=>.25*(s.diesel/62)*M.fuel;
+const jGross=i=>jBase(i)*s.fare*rider(s.fare)*hourJeep()*bm('jeep')*bm('all');
+const jFuel=i=>jBase(i)*fuelShare();
+const jNet=i=>jGross(i)-jFuel(i);
+const jTime=i=>R[i].t/2**msInfo(s.r[i].n).sp/M.jspd;
+const halted=()=>s.boosts.some(b=>b.t==='halt')||(!s.night&&nightT());
+const anyJ=()=>s.r.some(o=>o.n>0);
+function perSec(){let t=0;for(let i=0;i<P.length;i++){const o=s.p[i];if(o.n&&o.m)t+=pRev(i)/pTime(i)}if(!halted())for(let i=0;i<R.length;i++){const o=s.r[i];if(o.n&&o.b)t+=jNet(i)/jTime(i)}return t}
+const tapV=()=>Math.max(glob(),perSec()*.03)*M.tap*bm('tap');
+const costN=(b,g,n,k)=>b*g**n*(g**k-1)/(g-1);
+const maxK=(b,g,n,c)=>Math.max(0,Math.floor(Math.log(c*(g-1)/(b*g**n)+1)/Math.log(g)));
+function buyAmt(b,g,n){if(s.buy==='max'){const k=maxK(b,g,n,s.cash);return Math.max(1,k)}return s.buy}
+const pamTotal=()=>Math.floor(Math.sqrt(s.life/1e6));
+const pamClaim=()=>Math.max(0,pamTotal()-s.pam);
+const dom=()=>((s.day-1)%30)+1;
+function nextPay(){const d=dom();return s.day+(d<15?15-d:d<30?30-d:15)}
+const evCost=sec=>Math.max(30,perSec()*sec);
+function earn(x){s.cash+=x;if(x>0)s.life+=x;if(s.cash<0)s.cash=0}
+
+/* ---------- audio ---------- */
+let AC=null,lastSnd=0;
+function snd(k){
+ if(!s||s.mute)return;const now=performance.now();if(k==='coin'&&now-lastSnd<60)return;lastSnd=now;
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime;
+  const tone=(f,st,du,ty,v,f2)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,t+st);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+st+du);g.gain.setValueAtTime(0,t+st);g.gain.linearRampToValueAtTime(v||.06,t+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t+st+du);o.connect(g);g.connect(AC.destination);o.start(t+st);o.stop(t+st+du+.03)};
+  if(k==='coin'){tone(1318,0,.07,'square',.025);tone(1760,.05,.16,'square',.025)}
+  else if(k==='buy'){tone(523,0,.07,'triangle',.08);tone(784,.05,.12,'triangle',.07)}
+  else if(k==='tick'){tone(880,0,.05,'triangle',.05)}
+  else if(k==='horn'){[[0,.2],[.25,.3]].forEach(([a,d])=>{tone(392,a,d,'sawtooth',.022);tone(494,a,d,'sawtooth',.018)})}
+  else if(k==='ach'){[523,659,784,1046].forEach((f,i)=>tone(f,i*.08,.25,'triangle',.06))}
+  else if(k==='event'){tone(660,0,.12,'triangle',.06);tone(880,.12,.22,'triangle',.06)}
+  else if(k==='bad'){tone(300,0,.35,'sawtooth',.035,110)}
+  else if(k==='lucky'){[784,988,1175,1568].forEach((f,i)=>tone(f,i*.06,.2,'square',.03))}
+ }catch(e){}
+}
+function muteIcon(){$('#muteB').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${s.mute?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'}</svg>`;$('#muteB').setAttribute('aria-pressed',s.mute?'true':'false')}
+
+/* ---------- icons ---------- */
+const ICON={
+ kendi:'<path d="M5 15l11 9-11 9z" fill="#ff5d8f"/><path d="M43 15l-11 9 11 9z" fill="#ff5d8f"/><ellipse cx="24" cy="24" rx="12" ry="10" fill="#ff8fb1"/><path d="M18 17q6 7 0 14M25 14q6 10 0 20" stroke="#fff" stroke-width="2.6" fill="none"/>',
+ kape:'<rect x="12" y="5" width="24" height="38" rx="3" fill="#7a4a2a"/><rect x="12" y="5" width="24" height="8" fill="#d61f35"/><circle cx="24" cy="27" r="7.5" fill="#f4e1c1"/><path d="M20 27h8" stroke="#7a4a2a" stroke-width="2"/><path d="M12 40h24" stroke="#4f2e18" stroke-width="3" stroke-dasharray="2 2"/>',
+ canton:'<rect x="5" y="10" width="38" height="29" rx="5" fill="#ffd23f"/><rect x="5" y="10" width="38" height="9" rx="4" fill="#d61f35"/><path d="M11 25q3-4 6 0t6 0 6 0 6 0 6 0M11 32q3-4 6 0t6 0 6 0 6 0 6 0" stroke="#b8860b" stroke-width="2.2" fill="none"/>',
+ pandesal:'<ellipse cx="24" cy="29" rx="18" ry="11" fill="#b8763b"/><ellipse cx="24" cy="25" rx="16" ry="9" fill="#e0a868"/><g fill="#f6e3c2"><circle cx="16" cy="22" r="1.4"/><circle cx="22" cy="20" r="1.2"/><circle cx="29" cy="23" r="1.4"/><circle cx="33" cy="20" r="1.1"/><circle cx="25" cy="26" r="1.2"/></g>',
+ soft:'<path d="M20 5h8v8q6 4 6 12v17q0 3-3 3H17q-3 0-3-3V25q0-8 6-12z" fill="#7a2416"/><rect x="14" y="25" width="20" height="9" fill="#fff"/><rect x="19.5" y="2" width="9" height="5" rx="1" fill="#c8cdd3"/><circle cx="18" cy="39" r="1.4" fill="#cfe9ff"/><circle cx="29" cy="40" r="1.2" fill="#cfe9ff"/>',
+ eload:'<rect x="13" y="4" width="22" height="40" rx="4" fill="#1d2533"/><rect x="16" y="9" width="16" height="27" rx="1" fill="#5bc0ff"/><path d="M19 31v-3M23 31v-7M27 31v-11" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="40" r="1.6" fill="#5b6475"/>',
+ bigas:'<path d="M12 14q12-8 24 0l3 27q-15 6-30 0z" fill="#efe6d2"/><path d="M14 14q10 4 20 0" stroke="#b8a77f" stroke-width="2" fill="none"/><rect x="12" y="25" width="25" height="7" fill="#d61f35"/><path d="M19 9q5-5 10 0" stroke="#b8a77f" stroke-width="3" fill="none"/>',
+ lpg:'<rect x="12" y="12" width="24" height="31" rx="9" fill="#1f4fd6"/><rect x="18" y="4" width="12" height="10" rx="2" fill="#c8cdd3"/><rect x="12" y="23" width="24" height="5" fill="#fff"/><rect x="14" y="41" width="20" height="4" rx="1" fill="#14306f"/>',
+};
+const icon=id=>`<svg class="gl" viewBox="0 0 48 48" aria-hidden="true">${ICON[id]}</svg>`;
+const ring=()=>`<svg class="rg" viewBox="0 0 64 64" aria-hidden="true"><circle class="bgc" cx="32" cy="32" r="28"/><circle class="fgc" cx="32" cy="32" r="28"/></svg>`;
+const miniJeep=c=>`<svg viewBox="-4 -10 258 112" aria-hidden="true"><use href="#jeep" width="250" height="100" style="--jc:${c}"/></svg>`;
+function upIco(u){const f=u.f;
+ if(f[0]==='p')return `<svg viewBox="0 0 48 48">${ICON[P[f[1]].id]}</svg>`;
+ if(['jeep','jspd','fill'].includes(f[0]))return miniJeep(f[0]==='jeep'?'#d61f35':f[0]==='fill'?'#7a2bc2':'#1f4fd6');
+ const g={store:'<path d="M6 18h36l-4-10H10z" fill="#d61f35"/><path d="M6 18q4.5 6 9 0q4.5 6 9 0q4.5 6 9 0q4.5 6 9 0" fill="#fff" stroke="#d61f35" stroke-width="2"/><rect x="9" y="22" width="30" height="20" fill="#1f4fd6"/><rect x="14" y="26" width="20" height="10" fill="#ffd23f"/>',
+  all:'<path d="M24 4l6 13 14 1-11 9 4 14-13-8-13 8 4-14L4 18l14-1z" fill="#ffd23f" stroke="#b88400" stroke-width="2"/>',
+  tap:'<circle cx="24" cy="24" r="17" fill="#ffd23f" stroke="#b88400" stroke-width="3"/><text x="24" y="30" text-anchor="middle" font-family="Bungee" font-size="16" fill="#5a3a00">₱</text>',
+  fuel:'<path d="M24 5q14 18 14 26a14 14 0 0 1-28 0q0-8 14-26z" fill="#1a1633"/><path d="M18 30a6 6 0 0 0 6 6" stroke="#ffd23f" stroke-width="3" fill="none"/>',
+  trust:'<rect x="10" y="6" width="28" height="36" rx="3" fill="#fffdf2" stroke="#1a1633" stroke-width="2"/><path d="M15 15h18M15 21h18M15 27h12M15 33h15" stroke="#1638b8" stroke-width="2"/><path d="M13 6v36" stroke="#f08a8a" stroke-width="2"/>',
+  gen:'<rect x="6" y="14" width="36" height="24" rx="3" fill="#ff7a1a"/><path d="M26 17l-8 11h6l-3 8 9-12h-6z" fill="#fff"/>',
+  off:'<circle cx="24" cy="24" r="17" fill="#fff" stroke="#1a1633" stroke-width="3"/><path d="M24 13v11l7 5" stroke="#d61f35" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  rep:'<path d="M24 41S7 30 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 12-17 23-17 23z" fill="#d61f35"/>'}[f[0]]||'';
+ return `<svg viewBox="0 0 48 48">${g}</svg>`}
+const ART={
+ flags:()=>`<path d="M2 14Q32 30 62 14" stroke="#1a1633" stroke-width="2" fill="none"/>${[[8,'#d61f35'],[19,'#ffd23f'],[30,'#1f4fd6'],[41,'#2fbf71'],[52,'#ff5d8f']].map(([x,c])=>`<path d="M${x-5} ${18+(x>32?32-x:x-32)*-.12}l10 2-4 13z" fill="${c}"/>`).join('')}<path d="M8 50h48" stroke="#1a1633" stroke-width="3"/><circle cx="20" cy="44" r="5" fill="#c68a5e"/><circle cx="44" cy="44" r="5" fill="#8a5a3c"/>`,
+ storm:()=>'<ellipse cx="32" cy="22" rx="22" ry="12" fill="#5b6478"/><ellipse cx="22" cy="18" rx="12" ry="10" fill="#6e7890"/><path d="M34 30l-8 12h7l-4 12 11-15h-7l4-9z" fill="#ffd23f"/><path d="M14 38l-4 10M22 38l-4 10M46 38l-4 10" stroke="#5bc0ff" stroke-width="3" stroke-linecap="round"/>',
+ bulb:()=>'<path d="M32 6a16 16 0 0 1 9 29v7H23v-7A16 16 0 0 1 32 6z" fill="#e6e9ef" stroke="#1a1633" stroke-width="3"/><rect x="24" y="44" width="16" height="8" fill="#9aa3b5"/><path d="M8 8l48 48" stroke="#d61f35" stroke-width="5" stroke-linecap="round"/>',
+ drop:()=>'<path d="M32 6q18 22 18 33a18 18 0 0 1-36 0q0-11 18-33z" fill="#1a1633"/><path d="M24 40a9 9 0 0 0 9 9" stroke="#ffd23f" stroke-width="4" fill="none"/>',
+ shield:()=>'<path d="M32 4l22 8v16c0 16-10 26-22 32C20 54 10 44 10 28V12z" fill="#1638b8"/><path d="M22 31l7 7 14-15" stroke="#ffd23f" stroke-width="5" fill="none" stroke-linecap="round"/>',
+ talk:()=>'<path d="M8 10h48v32H30l-12 12V42H8z" fill="#fff" stroke="#1a1633" stroke-width="3" stroke-linejoin="round"/><circle cx="22" cy="26" r="3" fill="#d61f35"/><circle cx="32" cy="26" r="3" fill="#d61f35"/><circle cx="42" cy="26" r="3" fill="#d61f35"/>',
+ box:()=>'<rect x="8" y="18" width="48" height="36" fill="#c98a4b" stroke="#1a1633" stroke-width="3"/><path d="M8 18l8-10h32l8 10" fill="#e0a868" stroke="#1a1633" stroke-width="3"/><rect x="28" y="18" width="8" height="36" fill="#1f4fd6"/><path d="M8 36h48" stroke="#d61f35" stroke-width="4"/>',
+ phone:()=>'<rect x="18" y="4" width="28" height="56" rx="5" fill="#1d2533"/><rect x="22" y="10" width="20" height="40" fill="#5bc0ff"/><path d="M32 22v16M24 30h16" stroke="#fff" stroke-width="4"/>',
+ cone:()=>'<path d="M26 8h12l12 44H14z" fill="#ff7a1a"/><path d="M22 24h20M19 36h26" stroke="#fff" stroke-width="5"/><rect x="8" y="50" width="48" height="6" rx="2" fill="#1a1633"/>',
+ parol:()=>`<polygon points="${starPts(32,30,24,10)}" fill="#ffd23f" stroke="#d61f35" stroke-width="3"/><circle cx="32" cy="30" r="6" fill="#d61f35"/><path d="M26 50l-3 10M32 52v10M38 50l3 10" stroke="#d61f35" stroke-width="3"/>`,
+ coin:()=>'<circle cx="32" cy="32" r="24" fill="#ffc61a" stroke="#a87100" stroke-width="4"/><text x="32" y="41" text-anchor="middle" font-family="Bungee" font-size="22" fill="#5a3a00">₱</text>',
+ jeep:()=>`<svg x="2" y="16" width="60" height="30" viewBox="-4 -10 258 112"><use href="#jeep" width="250" height="100" style="--jc:#d61f35"/></svg>`,
+ home:()=>'<path d="M8 30L32 10l24 20v26H8z" fill="#2f6fd6"/><path d="M4 32L32 8l28 24" stroke="#d61f35" stroke-width="5" fill="none"/><rect x="26" y="38" width="12" height="18" fill="#ffd23f"/>',
+};
+function starPts(cx,cy,R,r){let p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;p.push((cx+Math.cos(a)*rr).toFixed(1)+','+(cy+Math.sin(a)*rr).toFixed(1))}return p.join(' ')}
+
+/* ---------- toasts, log, modal ---------- */
+function toast(h){const d=document.createElement('div');d.className='toast';d.innerHTML=h;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),3800);while($('#toasts').children.length>4)$('#toasts').firstChild.remove()}
+let newsDirty=1,sideDirty=1;
+function log(t){s.news.unshift({d:s.day,g:Math.floor(s.gm),t});if(s.news.length>30)s.news.pop();newsDirty=1}
+const mq=[];let mOpen=null;
+function modal(c){mq.push(c);if(!mOpen)nextModal()}
+function nextModal(){
+ const c=mq.shift(),w=$('#modal'),b=$('#mBox');
+ if(!c){w.hidden=true;mOpen=null;return}
+ mOpen=c;b.className='mbox'+(c.cls?' '+c.cls:'');
+ const ch=c.ch||[{t:'Sige'}];
+ b.innerHTML=`${c.art&&ART[c.art]?`<div class="mart"><svg viewBox="0 0 64 64" aria-hidden="true">${ART[c.art]()}</svg></div>`:''}<h2 id="mT">${c.title}</h2><div class="mtx">${c.body}</div><div class="mch">${ch.map((x,i)=>`<button class="btn ${x.cls||(i?'ghost':'red')}" data-ch="${i}" ${x.ok&&!x.ok()?'disabled':''}>${x.t}</button>`).join('')}</div>`;
+ w.hidden=false;if(c.open)c.open();
+ setTimeout(()=>{const f=b.querySelector('input,button:not([disabled])');if(f)f.focus()},40);
+ snd('event');
+}
+$('#modal').addEventListener('click',e=>{
+ if(!mOpen)return;
+ if(mOpen.click&&mOpen.click(e))return;
+ const b=e.target.closest('[data-ch]');if(!b||b.disabled)return;
+ const x=(mOpen.ch||[{}])[+b.dataset.ch];
+ if(x.fn&&x.fn()===false)return;
+ nextModal();dirtyTab=1;sideDirty=1;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mOpen&&mOpen.esc){nextModal()}});
+
+/* ---------- boosts, events ---------- */
+function boost(t,m,dur,n){s.boosts.push({t,m,u:s.clock+dur,d:dur,n});sideDirty=1}
+function storm(){if(M.gen)boost('jeep',.5,75,'Bagyo: half the fleet out');else boost('halt',0,75,'Bagyo: jeeps parked');['p1','p2','p6'].forEach(t=>boost(t,3,75,'Bagyo stock-up ×3'));s.wx='storm';s.wxT=80;s.st.typh++}
+const EV=[
+ {w:3,ok:()=>1,go(){const c=evCost(40);modal({art:'flags',title:'Fiesta sa barangay!',body:'<p>Banderitas are up and the whole street is out until late. Paninda will sell like crazy for 90 seconds.</p>',ch:[{t:`Sponsor the banderitas · ${peso(c)}`,ok:()=>s.cash>=c,fn(){s.cash-=c;s.rep+=6;boost('store',4,90,'Fiesta (sponsor) ×4');log('You sponsored the fiesta banderitas.')}},{t:'Join the fiesta',fn(){boost('store',2.5,90,'Fiesta ×2.5')}}]})}},
+ {w:2,ok:()=>totalLv()>=15,go(){const c=evCost(60);modal({art:'storm',title:'Bagyo! Signal No. 2',body:`<p>Strong winds and rain for 75 seconds. ${anyJ()?(M.gen?'Your generator keeps half the fleet running.':'Your jeepneys stay in the garage.'):''} Neighbors are stocking up on kape, canton and bigas.</p>`,ch:[{t:`Hand out relief packs · ${peso(c)}`,ok:()=>s.cash>=c,fn(){s.cash-=c;s.rep+=20;storm();log('You handed out relief packs. The barangay will remember.')}},{t:'Close the shutters and sell',fn(){storm();log('A typhoon passed through the barangay.')}}]})}},
+ {w:2,ok:()=>s.p[4].n>0,go(){if(M.gen){boost('p4',3,60,'Only cold drinks on the block ×3');modal({art:'bulb',title:'Brownout!',body:'<p>The whole street lost power, but your generator hums along. Yours are the only cold softdrinks for blocks: softdrinks ×3 for 60 seconds.</p>'})}else{const c=evCost(20);modal({art:'bulb',title:'Brownout!',body:'<p>The power is out for 60 seconds. Nobody wants warm softdrinks.</p>',ch:[{t:`Rent a generator · ${peso(c)}`,ok:()=>s.cash>=c,fn(){s.cash-=c;boost('p4',2,60,'Rented generator ×2')}},{t:'Wait it out',fn(){boost('p4',0,60,'Brownout: no softdrinks')}}]})}}},
+ {w:2,ok:anyJ,go(){const up=Math.random()<.55,dd=2+Math.random()*5;s.diesel=clamp(s.diesel+(up?dd:-dd),45,95);modal({art:'drop',title:up?'Oil price hike':'Oil price rollback',body:`<p>Diesel ${up?'jumps':'drops'} by ₱${dd.toFixed(2)} per liter to <b>₱${s.diesel.toFixed(2)}</b>. ${up?'Every trip burns more of the fare. Check whether night service still pays.':'Your drivers are smiling at the pump.'}</p>`});log(`Diesel ${up?'up':'down'} ₱${dd.toFixed(2)} to ₱${s.diesel.toFixed(2)}/L.`)}},
+ {w:2,ok:anyJ,go(){if(s.fare>1.1){const f=Math.max(perSec()*60,s.cash*.08);modal({art:'shield',title:'LTFRB checkpoint',body:`<p>Inspectors caught your drivers charging <b>${Math.round(s.fare*100)}%</b> of the official fare. The fine is <b>${peso(f)}</b>.</p>`,ch:[{t:`Pay the fine · ${peso(f)}`,fn(){s.cash=Math.max(0,s.cash-f);s.rep-=5;snd('bad');log('Paid an LTFRB fine for overcharging.')}},{t:'Roll fares back to 100% and pay half',cls:'blue',fn(){s.cash=Math.max(0,s.cash-f/2);s.fare=1;log('Fares rolled back after an LTFRB checkpoint.')}}]})}else modal({art:'shield',title:'LTFRB checkpoint',body:'<p>Inspectors found fair fares and road-worthy jeeps. A commendation goes up at the terminal: jeepneys ×2 for 60 seconds.</p>',ch:[{t:'Salamat po!',fn(){boost('jeep',2,60,'LTFRB commendation ×2')}}]})}},
+ {w:2,ok:()=>1,go(){const c=evCost(45);modal({art:'talk',title:'Kapitan is collecting',body:'<p>The barangay captain is raising funds for the inter-purok basketball league. Donors get a shout-out on the court sound system.</p>',ch:[{t:`Donate · ${peso(c)}`,ok:()=>s.cash>=c,fn(){s.cash-=c;s.rep+=15;boost('store',1.5,150,'Kapitan shout-out ×1.5');log('You donated to the barangay liga.')}},{t:'Next time na lang po',fn(){s.rep-=6}}]})}},
+ {w:2,ok:()=>s.p[3].n>0||totalLv()>20,go(){const c=evCost(15);modal({art:'talk',title:'Chismis alert',body:'<p>Ate Marites is telling the whole street your pandesal is from yesterday. People are listening.</p>',ch:[{t:`Free kape for the tambay · ${peso(c)}`,ok:()=>s.cash>=c,fn(){s.cash-=c;s.rep+=8}},{t:'Ignore her',fn(){s.rep-=12;snd('bad');log('Chismis about your store is spreading.')}}]})}},
+ {w:1.5,ok:()=>1,go(){const g=evCost(120);modal({art:'box',title:'Balikbayan box!',body:'<p>Your cousin is home from abroad with a box taped shut with love.</p>',ch:[{t:`Keep the pasalubong cash · ${peso(g)}`,fn(){earn(g);log(`Balikbayan cousin gave you ${peso(g)}.`)}},{t:'Sell the imported chocolates',cls:'blue',fn(){boost('p0',12,60,'Imported chocolates ×12')}}]})}},
+ {w:1.5,ok:anyJ,go(){const own=s.r.map((o,i)=>i).filter(i=>s.r[i].n);const i=pick(own);modal({art:'phone',title:'Your jeep went viral',body:`<p>A passenger posted the “${esc(s.r[i].sg)}” jeep and everyone wants a ride. Jeepneys ×4 for 45 seconds.</p>`,ch:[{t:'Ang saya!',fn(){boost('jeep',4,45,'Viral jeep ×4')}}]})}},
+ {w:1.5,ok:()=>s.p[4].n>0,go(){modal({art:'flags',title:'Liga finals next door',body:'<p>The barangay court is packed for the championship. Softdrinks ×5 for 60 seconds.</p>',ch:[{t:'Dalhin ang yelo!',fn(){boost('p4',5,60,'Liga finals ×5')}}]})}},
+ {w:1.5,ok:()=>s.p[2].n>0,go(){modal({art:'home',title:'Balik-eskwela',body:'<p>School is back. Kids with baon money line up for kendi and canton: both ×4 for 45 seconds.</p>',ch:[{t:'Sige, mga bata!',fn(){boost('p0',4,45,'Back to school ×4');boost('p2',4,45,'Back to school ×4')}}]})}},
+ {w:2,ok:()=>ber()&&(s.p[1].n>0||s.p[3].n>0),go(){modal({art:'parol',title:'Simbang Gabi crowd',body:'<p>Churchgoers stream past at dawn wanting pandesal and hot kape. Both ×4 for 60 seconds.</p>',ch:[{t:'Maligayang Pasko!',fn(){boost('p1',4,60,'Simbang Gabi ×4');boost('p3',4,60,'Simbang Gabi ×4')}}]})}},
+ {w:2,ok:()=>ber(),go(){const c=evCost(10);modal({art:'parol',title:'Namamasko po!',body:'<p>Carolers with tansan tambourines are singing at your window.</p>',ch:[{t:`Give aguinaldo · ${peso(c)}`,ok:()=>s.cash>=c,fn(){s.cash-=c;s.rep+=5;boost('store',1.5,60,'Carolers ×1.5')}},{t:'Patawad po!',fn(){s.rep-=2}}]})}},
+ {w:1.5,ok:anyJ,go(){modal({art:'cone',title:'Grabe ang traffic',body:'<p>Every road to the terminal is jammed. Your barkers suggest a shortcut through the side streets, but it floods easily.</p>',ch:[{t:'Take the shortcut (risky)',fn(){if(Math.random()<.5){boost('jeep',2,60,'Shortcut worked ×2');toast('The shortcut <b>worked!</b>')}else{boost('jeep',.25,60,'Shortcut flooded');toast('The shortcut <b>flooded.</b>');snd('bad')}}},{t:'Wait it out',fn(){boost('jeep',.5,60,'Traffic jam ×0.5')}}]})}},
+ {w:1,ok:()=>totalLv()>=10,go(){const c=Math.max(50,s.cash*.1);modal({art:'phone',title:'CONGRATS! You won ₱1,000,000',body:'<p>A text says you won a raffle you never joined. To claim, just send a “processing fee” in load.</p>',ch:[{t:`Send the load · ${peso(c)}`,cls:'ghost',fn(){s.cash=Math.max(0,s.cash-c);snd('bad');toast('Na-scam ka. The number is now unreachable.');log(`Lost ${peso(c)} to a scam text.`)}},{t:'Delete the text',cls:'red',fn(){s.st.scam++}}]})}},
+];
+const totalLv=()=>s.p.reduce((a,o)=>a+o.n,0);
+function fireEvent(){if(mOpen){s.evT=20;return}const el=EV.filter(e=>e.ok());if(!el.length)return;let w=el.reduce((a,e)=>a+e.w,0)*Math.random();for(const e of el){w-=e.w;if(w<=0){e.go();return}}el[0].go()}
+
+/* ---------- utang ---------- */
+function newReq(){if(s.req||totalLv()<8)return;const i=Math.floor(Math.random()*s.nb.length);let a=Math.max(20,perSec()*rnd(15,55));const e=10**Math.max(1,Math.floor(Math.log10(a))-1);a=Math.round(a/e)*e;s.req={w:i,a,m:i===6?ASKS[4]:pick(ASKS),x:s.clock+50};dirtyTab=1;snd('tick')}
+function lend(){const r=s.req;if(!r||s.cash<r.a)return;s.cash-=r.a;s.ledger.unshift({w:r.w,a:r.a,d:nextPay(),st:'open',k:0});s.st.lent++;s.st.lentAmt+=r.a;s.rep+=2;log(`Lent ${peso(r.a)} to ${s.nb[r.w].n}. Due Araw ${nextPay()}.`);s.req=null;s.ledger=s.ledger.slice(0,40);snd('buy');dirtyTab=1}
+function decline(){if(!s.req)return;s.rep-=3;log(`${s.nb[s.req.w].n} left with tampo after you said no.`);s.req=null;dirtyTab=1}
+function collect(j){const e=s.ledger[j];if(!e||e.k||(e.st!=='open'&&e.st!=='late'))return;const nb=s.nb[e.w];e.k=1;
+ if(Math.random()<.35+nb.t*.07){earn(e.a);e.st='paid';s.st.repaid++;toast(`${esc(nb.n)} paid <b>${peso(e.a)}</b> on the spot.`);snd('coin');log(`Collected ${peso(e.a)} from ${nb.n}.`)}
+ else{s.rep-=4;nb.t=Math.max(1,nb.t-1);toast(`${esc(nb.n)}: “Wala pa talaga, pasensya na!”`);snd('bad')}dirtyTab=1}
+function settle(){for(const e of s.ledger){if(e.st!=='open'&&e.st!=='late')continue;e.k=0;const nb=s.nb[e.w];const base=.45+.1*nb.t,p=1-(1-base)*M.trust;
+ if(Math.random()<p){const bon=rnd(.05,.25);earn(e.a*(1+bon));e.st='paid';nb.t=Math.min(5,nb.t+1);s.st.repaid++;log(`${nb.n} paid ${peso(e.a)} plus ${Math.round(bon*100)}% pasalubong.`)}
+ else if(e.st==='open'){e.st='late';nb.t=Math.max(1,nb.t-1);log(`${nb.n} could not pay this sweldo.`)}
+ else{e.st='default';s.st.def++;s.rep-=2;log(`${nb.n} skipped town. ${peso(e.a)} is gone.`)}}dirtyTab=1}
+
+/* ---------- day cycle ---------- */
+function newDay(){s.day++;s.diesel=clamp(s.diesel+(Math.random()-.5)*1.6+(62-s.diesel)*.03,45,95);s.dHist.push(+s.diesel.toFixed(2));if(s.dHist.length>30)s.dHist.shift();
+ const d=dom();if(d===15||d===30){const dec=new Date().getMonth()===11;s.st.pay++;boost('store',dec?3:2,120,dec?'Sweldo + 13th month ×3':'Sweldo! ×2');log(dec?'Sweldo day with 13th-month pay! Paninda ×3 today.':'Sweldo day! Paninda ×2 today.');toast(`<b>Sweldo na!</b> Paninda ×${dec?3:2} for a day.`);snd('ach');settle()}}
+
+/* ---------- actions ---------- */
+function setOwner(){const t=$('#ownerT');t.textContent='ni '+s.owner;t.removeAttribute('textLength');t.removeAttribute('lengthAdjust');try{if(t.getComputedTextLength()>360){t.setAttribute('textLength','360');t.setAttribute('lengthAdjust','spacingAndGlyphs')}}catch(e){}}
+function milestoneToast(name,before,after){for(const m of MS)if(before<m&&after>=m)toast(`<b>${esc(name)}</b> reached ${m}: ${SPD.has(m)?'speed':'profit'} ×2!`)}
+function buyP(i){const p=P[i],o=s.p[i];let k=s.buy==='max'?maxK(p.cost,p.g,o.n,s.cash):s.buy;if(k<1)return;const c=costN(p.cost,p.g,o.n,k);if(c>s.cash)return;s.cash-=c;const b=o.n;o.n+=k;milestoneToast(p.name,b,o.n);snd('buy');renderShelf()}
+function unlockP(i){const p=P[i];if(s.cash<p.cost)return;s.cash-=p.cost;s.p[i].n=1;log(`Started selling ${p.name}.`);toast(`New paninda: <b>${p.name}</b>`);snd('ach');renderShelf();dirtyTab=1}
+function hire(i){const p=P[i];if(s.cash<p.mc||s.p[i].m)return;s.cash-=p.mc;s.p[i].m=1;log(`${p.mgr} now minds the ${p.name}.`);toast(`<b>${p.mgr}</b> now minds the ${p.name}`);snd('ach');dirtyTab=1}
+function tapProd(i){const o=s.p[i];if(!o.n)return;if(!o.m&&!o.on){o.on=1;snd('tick')}}
+function buyR(i){const r=R[i],o=s.r[i];let k=s.buy==='max'?maxK(r.cost,r.g,o.n,s.cash):s.buy;if(k<1)return;const c=costN(r.cost,r.g,o.n,k);if(c>s.cash)return;s.cash-=c;const b=o.n;o.n+=k;milestoneToast(r.name,b,o.n);snd('horn');spawnJeep(i)}
+function unlockR(i){const r=R[i];if(s.cash<r.cost)return;s.cash-=r.cost;const first=!anyJ();s.r[i].n=1;log(first?`Your first jeepney hits the road on ${r.name}!`:`New route: ${r.name}.`);toast(first?'<b>Your first jeepney!</b> Tap it to dispatch a trip.':`New route: <b>${r.name}</b>`);snd('horn');spawnJeep(i);dirtyTab=1}
+function bark(i){const r=R[i];if(s.cash<r.bc||s.r[i].b)return;s.cash-=r.bc;s.r[i].b=1;log(`${r.bk} is now barking “${r.pl}! ${r.pl}!” at the terminal.`);toast(`<b>${r.bk}</b> is calling passengers for ${r.name}`);snd('ach');dirtyTab=1}
+function dispatch(i){const o=s.r[i];if(!o.n||o.b||o.on)return;if(halted()){toast('The jeeps are parked right now.');return}o.on=1;snd('horn')}
+function buyU(id){const u=U.find(x=>x.id===id);if(!u||s.up[id]||s.cash<u.c)return;s.cash-=u.c;s.up[id]=1;recalc();log(`Upgrade: ${u.n}.`);toast(`Upgrade: <b>${u.n}</b>`);snd('ach');sceneProps();dirtyTab=1}
+let lastTapFx=0;
+function tapSell(x,y){const v=tapV();earn(v);s.taps++;snd('coin');const st=$('#store');st.classList.remove('bump');void st.getBoundingClientRect();st.classList.add('bump');
+ if(x==null){const p=toScreen(600,210);x=p[0];y=p[1]}floatAt(x,y-10,'+'+peso(v),'');if(Math.random()<.25)spawnPerson(true)}
+
+/* ---------- scene ---------- */
+const sv=$('#sv'),ov=$('#ov');
+let jeeps=[],people=[],clouds=[],coinEl=null;
+function toScreen(x,y){const r=sv.getBoundingClientRect();const sc=Math.max(r.width/1200,r.height/440);return[(r.width-1200*sc)/2+x*sc,r.height-440*sc+y*sc]}
+function floatAt(x,y,t,cls){const d=document.createElement('div');d.className='fl'+(cls?' '+cls:'');d.textContent=t;d.style.left=x+'px';d.style.top=y+'px';ov.appendChild(d);setTimeout(()=>d.remove(),1150)}
+function floatSV(x,y,t,cls){const p=toScreen(x,y);floatAt(p[0],p[1],t,cls)}
+function placeOverlay(){const a=toScreen(398,72),b=toScreen(802,332),h=$('#hit');h.style.left=a[0]+'px';h.style.top=a[1]+'px';h.style.width=(b[0]-a[0])+'px';h.style.height=(b[1]-a[1])+'px';const q=toScreen(520,250);const bb=$('#bub');bb.style.left=q[0]+'px';bb.style.top=q[1]+'px'}
+function buildScene(){
+ let h='';for(let i=0;i<46;i++)h+=`<circle cx="${rnd(0,1200).toFixed(0)}" cy="${rnd(4,150).toFixed(0)}" r="${rnd(.8,2).toFixed(1)}"/>`;$('#stars').innerHTML=h;
+ let seed=11;const sr=()=>(seed=seed*16807%2147483647)/2147483647;let x=-10,f='';
+ while(x<1210){const w=40+sr()*70,hh=60+sr()*150;f+=`<rect x="${x.toFixed(0)}" y="${(330-hh).toFixed(0)}" width="${w.toFixed(0)}" height="${hh.toFixed(0)}"/>`;x+=w-4}
+ f+='<rect x="188" y="92" width="44" height="240" fill="#a9b9e3"/><polygon points="182,94 210,52 238,94" fill="#a9b9e3"/><rect x="208" y="28" width="4" height="26" fill="#a9b9e3"/><rect x="200" y="36" width="20" height="4" fill="#a9b9e3"/><rect x="202" y="104" width="16" height="22" rx="8" fill="#93a5d4"/>';
+ $('#far').innerHTML=f;
+ const cg=$('#clouds');clouds=[...Array(5)].map(()=>{const g=document.createElementNS(NS,'g');g.innerHTML='<ellipse cx="0" cy="0" rx="62" ry="18"/><ellipse cx="-28" cy="-10" rx="30" ry="18"/><ellipse cx="20" cy="-16" rx="34" ry="22"/>';cg.appendChild(g);return{g,x:rnd(0,1300),y:rnd(26,120),v:rnd(4,11),sc:rnd(.6,1.15)}});
+ let r='';for(let i=0;i<120;i++){const a=rnd(0,1300),b=rnd(-440,440);r+=`<path d="M${a.toFixed(0)} ${b.toFixed(0)}l-7 20"/>`}$('#rain').innerHTML=r;
+ let l='',bars='';for(let bx=900;bx<1190;bx+=14)bars+=`M${bx} 176V196`;l+=`<path d="${bars}" stroke="#fff" stroke-width="2"/>`;
+ const cl=['#d61f35','#ffd23f','#1f4fd6','#fff','#ff5d8f','#2fbf71'];for(let k=0;k<7;k++){const cx=930+k*34;l+=`<rect x="${cx}" y="177" width="${k%2?18:24}" height="${k%3?20:28}" rx="2" fill="${cl[k%cl.length]}"/>`}
+ $('#laundry').innerHTML=l;
+ let xm='<path d="M386 166Q490 178 600 166T814 166" fill="none" stroke="#1d1d24" stroke-width="1.5"/>';const lc=['#ff4d6d','#ffd23f','#4dd0ff','#7cff6b'];for(let k=0;k<20;k++){const t=k/19,lx=386+t*428,ly=166+Math.sin(t*Math.PI*2)*-6+6*Math.sin(t*Math.PI*2)*0+((t<.5?1:-1)*0);xm+=`<circle cx="${lx.toFixed(0)}" cy="${(170+Math.sin(t*Math.PI*4)*3).toFixed(1)}" r="4" fill="${lc[k%4]}"/>`}
+ xm+=`<path d="M790 166v16" stroke="#1d1d24" stroke-width="1.5"/><polygon points="${starPts(790,204,24,10)}" fill="#ffd23f" stroke="#d61f35" stroke-width="3"/><circle cx="790" cy="204" r="6" fill="#d61f35"/><path d="M784 224l-4 16M790 226v18M796 224l4 16" stroke="#d61f35" stroke-width="3"/>`;
+ $('#xmas').innerHTML=xm;
+ sceneProps();
+}
+function sceneProps(){$('#xmas').setAttribute('display',xmasOn()?'inline':'none');$('#pGen').setAttribute('display',s.up.u9?'inline':'none');$('#pVid').setAttribute('display',s.up.u18?'inline':'none');$('#pQR').setAttribute('display',s.up.u10?'inline':'none');$('#hBer').hidden=!ber()}
+function renderShelf(){
+ const own=P.map((p,i)=>i).filter(i=>s.p[i].n);let h='';
+ const rows=[214,250,286];
+ rows.forEach((y,r)=>{h+=`<rect x="432" y="${y}" width="336" height="5" fill="#9b6a3a"/>`;if(!own.length)return;for(let k=0;k<20;k++){const i=own[(k+r*3)%own.length];const hh=[14,22,16,13,24,20,22,26][i],w=[12,10,14,16,10,10,14,12][i];const x=440+k*16.2;if(x+w>762)break;h+=`<rect x="${x.toFixed(1)}" y="${y-hh}" width="${w}" height="${hh}" rx="2" fill="${P[i].col}"/><rect x="${x.toFixed(1)}" y="${y-hh}" width="${w}" height="3" fill="#fff" opacity=".35"/>`}});
+ $('#shelf').innerHTML=h;
+ const tl=totalLv(),n=clamp(Math.floor(tl/6)+3,3,17);let sc='';
+ for(let k=0;k<n;k++){const x=444+k*19;if(x>752)break;const len=2+((k*7+tl)%4);const c=own.length?P[own[k%own.length]].col:'#ff5d8f';sc+=`<path d="M${x+5} 176v${len*12+2}" stroke="#c9c2b6" stroke-width="1"/>`;for(let j=0;j<len;j++)sc+=`<rect x="${x}" y="${180+j*12}" width="11" height="11" rx="1.5" fill="${j%2?'#fff':c}" stroke="#0003"/>`}
+ $('#sachets').innerHTML=sc;
+}
+const lum=c=>{const n=parseInt(c.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
+function mkJeep(col,name,plate,dir,lane){
+ const g=document.createElementNS(NS,'g');const tc=lum(col)>.6?'#1a1633':'#fff';
+ g.innerHTML=dir>0?`<use href="#jeep" width="250" height="100" style="--jc:${col}"/><text x="109" y="73" text-anchor="middle" class="js" fill="${tc}"></text><text x="179" y="3" text-anchor="middle" class="jp"></text>`:`<g transform="translate(250 0) scale(-1 1)"><use href="#jeep" width="250" height="100" style="--jc:${col}"/></g><text x="141" y="73" text-anchor="middle" class="js" fill="${tc}"></text><text x="71" y="3" text-anchor="middle" class="jp"></text>`;
+ const tx=g.querySelectorAll('text');tx[0].textContent=name.toUpperCase();tx[1].textContent=plate;if(name.length>15){tx[0].setAttribute('textLength','186');tx[0].setAttribute('lengthAdjust','spacingAndGlyphs')}
+ (lane?$('#laneN'):$('#laneF')).appendChild(g);return g}
+let lastJ=R.map(()=>-99),npcT=3;
+function spawnJeep(i){const mine=jeeps.filter(j=>j.mine).length;if(mine>=4)return false;if(s.clock-lastJ[i]<2.5&&mine>0)return false;lastJ[i]=s.clock;const o=s.r[i];const g=mkJeep(o.c,o.sg,R[i].pl,1,1);jeeps.push({g,x:-270,v:rnd(150,190),dir:1,y:350,sc:.9,mine:1});if(Math.random()<.35&&s.clock-lastHorn>5){lastHorn=s.clock;snd('horn')}return true}
+let lastHorn=0;
+function spawnNPC(){const far=Math.random()<.7;const g=mkJeep(pick(JCOL),pick(SIGNS),pick(['CUBAO','DIVISORIA','PASAY','STA. MESA','MONUMENTO']),far?-1:1,far?0:1);jeeps.push(far?{g,x:1230,v:rnd(110,150),dir:-1,y:322,sc:.7}:{g,x:-270,v:rnd(130,170),dir:1,y:350,sc:.9})}
+const SHIRTS=['#d61f35','#1f4fd6','#2fbf71','#ffd23f','#ff6b1a','#7a2bc2','#fff','#0f8a7e','#ff5d8f'],SKIN=['#c68a5e','#a86b43','#e0aa7e','#8d5a36'],PANTS=['#2b3550','#4b4f5c','#1d2533','#6b4a33','#3e5f86'];
+function spawnPerson(buyer){if(people.length>=5)return;const g=document.createElementNS(NS,'g');g.innerHTML=`<use href="#pp" width="30" height="72" style="--sh:${pick(SHIRTS)};--sk:${pick(SKIN)};--pa:${pick(PANTS)}"/>`;$('#ppl').appendChild(g);const left=Math.random()<.5;
+ people.push({g,x:left?-40:1240,tx:buyer?rnd(450,720):(left?1260:-60),v:rnd(55,80),st:buyer?'go':'pass',w:0,ph:rnd(0,6)})}
+function spawnCoin(){if(coinEl||mOpen)return;const b=document.createElement('button');b.className='coin';b.textContent='Swerte';b.setAttribute('aria-label','Lucky coin');const r=sv.getBoundingClientRect();b.style.left=rnd(.12,.88)*r.width+'px';b.style.top=rnd(.3,.62)*r.height+'px';b.onclick=e=>{e.stopPropagation();grabCoin(b)};ov.appendChild(b);coinEl=b;setTimeout(()=>{if(coinEl===b){b.remove();coinEl=null}},12000)}
+function grabCoin(b){const x=parseFloat(b.style.left),y=parseFloat(b.style.top);b.remove();coinEl=null;s.st.coins++;snd('lucky');const r=Math.random(),ps=Math.max(perSec(),1);
+ if(r<.5){const g=Math.max(25*glob(),ps*90,tapV()*30);earn(g);floatAt(x,y,'+'+peso(g),'big');toast(`<b>Swerte!</b> You found ${peso(g)} on the road.`);log(`Lucky coin: found ${peso(g)}.`)}
+ else if(r<.8){boost('all',7,25,'Swerte frenzy ×7');floatAt(x,y,'×7 lahat!','big');toast('<b>Swerte frenzy!</b> Everything ×7 for 25 seconds.')}
+ else{boost('tap',25,20,'Tap frenzy ×25');floatAt(x,y,'Tap ×25!','big');toast('<b>Tap frenzy!</b> Tap the store fast: ×25 for 20 seconds.')}}
+const SKY=[[0,'#0b1030','#1c2758',1],[4.6,'#0b1030','#1c2758',1],[6,'#f08a6b','#ffd0a0',.3],[7.5,'#5fb0f0','#d8efff',0],[16.5,'#4aa3ee','#cfeaff',0],[18,'#f07a45','#ffcf78',.2],[19.4,'#2a2e6e','#b25e7f',.7],[21,'#0b1030','#1c2758',1],[24,'#0b1030','#1c2758',1]];
+const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const mixC=(a,b,t)=>'#'+hx(a).map((v,i)=>Math.round(v+(hx(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+function sky(){let h=hour();let k=0;while(k<SKY.length-2&&SKY[k+1][0]<=h)k++;const a=SKY[k],b=SKY[k+1],t=clamp((h-a[0])/(b[0]-a[0]),0,1);
+ let top=mixC(a[1],b[1],t),bot=mixC(a[2],b[2],t);const n=a[3]+(b[3]-a[3])*t;
+ if(wet()){top=mixC(top,'#5b6478',.55);bot=mixC(bot,'#8d96a8',.55)}
+ $('#sk0').setAttribute('stop-color',top);$('#sk1').setAttribute('stop-color',bot);
+ $('#night').setAttribute('opacity',(n*.5).toFixed(3));$('#lights').setAttribute('opacity',n.toFixed(3));$('#stars').setAttribute('opacity',(wet()?0:n).toFixed(3));
+ const sun=$('#sun');let f,day=h>=5.5&&h<=18.8;if(day)f=(h-5.5)/13.3;else f=((h<5.5?h+24:h)-18.8)/10.7;
+ sun.setAttribute('cx',(100+f*1000).toFixed(0));sun.setAttribute('cy',(210-Math.sin(Math.PI*f)*170).toFixed(0));sun.setAttribute('fill',day?'#fff3b0':'#eef0ff');sun.setAttribute('opacity',wet()?.15:1);
+ $('#rain').setAttribute('display',wet()?'inline':'none');$('#clouds').setAttribute('fill',wet()?'#8d96a8':'#fff')}
+function anim(d){
+ for(const j of jeeps){j.x+=j.v*d*j.dir;j.g.setAttribute('transform',`translate(${j.x.toFixed(1)} ${(j.y+Math.sin(j.x/9)*.8).toFixed(1)}) scale(${j.sc})`)}
+ jeeps=jeeps.filter(j=>{const out=j.dir>0?j.x>1240:j.x<-270;if(out)j.g.remove();return!out});
+ for(const p of people){p.ph+=d*9;if(p.st==='wait'){p.w-=d;if(p.w<=0){p.st='leave';p.tx=p.x<600?-60:1260}}else{const dx=p.tx-p.x;const step=Math.sign(dx)*Math.min(Math.abs(dx),p.v*d);p.x+=step;if(Math.abs(dx)<1){if(p.st==='go'){p.st='wait';p.w=rnd(1,2.2)}else p.done=1}}
+  const bob=p.st==='wait'?0:Math.abs(Math.sin(p.ph))*-3;p.g.setAttribute('transform',`translate(${(p.x-15).toFixed(1)} ${(260+bob).toFixed(1)})`)}
+ people=people.filter(p=>{if(p.done)p.g.remove();return!p.done});
+ for(const c of clouds){c.x+=c.v*d;if(c.x>1300)c.x=-100;c.g.setAttribute('transform',`translate(${c.x.toFixed(1)} ${c.y}) scale(${c.sc})`)}
+}
+
+/* ---------- loop ---------- */
+let lastFx=0,histT=0,achT=0;
+function sale(i,x,manual){earn(x);if(manual||s.clock-lastFx>.4){lastFx=s.clock;floatSV(rnd(470,730),rnd(196,240),'+'+peso(x));if(Math.random()<.3)spawnPerson(true)}}
+let lastTripFx=0;
+function trip(i,x,c){earn(x);s.st.trips+=c;const sp=spawnJeep(i);if(sp||s.clock-lastTripFx>1.5){lastTripFx=s.clock;floatSV(rnd(200,1000),340,(x<0?'':'+')+peso(x)+' biyahe',x<0?'neg':'')}}
+function tick(d){
+ s.clock+=d;s.gm+=d*12;while(s.gm>=1440){s.gm-=1440;newDay()}
+ if(s.boosts.length){const n=s.boosts.length;s.boosts=s.boosts.filter(b=>b.u>s.clock);if(n!==s.boosts.length)sideDirty=1}
+ s.rep+=(repTarget()-s.rep)*Math.min(1,d*.015);s.rep=clamp(s.rep,0,100);
+ for(let i=0;i<P.length;i++){const o=s.p[i];if(!o.n||!(o.m||o.on))continue;o.pr+=d/pTime(i);if(o.pr>=1){if(o.m){const c=Math.floor(o.pr);o.pr-=c;sale(i,pRev(i)*c)}else{o.pr=0;o.on=0;sale(i,pRev(i),1)}}}
+ if(!halted())for(let i=0;i<R.length;i++){const o=s.r[i];if(!o.n||!(o.b||o.on))continue;o.pr+=d/jTime(i);if(o.pr>=1){let c=1;if(o.b){c=Math.floor(o.pr);o.pr-=c}else{o.pr=0;o.on=0}trip(i,jNet(i)*c,c)}}
+ s.wxT-=d;if(s.wxT<=0){s.wxT=rnd(90,220);const r=Math.random(),nw=r<.55?'sun':r<.8?'cloud':'rain';if(nw!==s.wx){s.wx=nw;if(nw==='rain')log('Umuulan. Kape and canton sell faster; jeeps fill up.')}}
+ s.evT-=d;if(s.evT<=0){s.evT=rnd(110,230);fireEvent()}
+ s.reqT-=d;if(s.reqT<=0){s.reqT=rnd(55,120);newReq()}
+ if(s.req&&s.clock>s.req.x){log(`${s.nb[s.req.w].n} got tired of waiting and left.`);s.rep-=1;s.req=null;dirtyTab=1}
+ s.coinT-=d;if(s.coinT<=0){s.coinT=rnd(60,140);spawnCoin()}
+ histT+=d;if(histT>=10){histT=0;const ps=perSec();s.hist.push(Math.max(0,ps));if(s.hist.length>90)s.hist.shift();if(ps>s.st.maxPS)s.st.maxPS=ps}
+ achT+=d;if(achT>=1){achT=0;checkAch()}
+}
+let lastT=performance.now(),uiAcc=0,skyAcc=1,ambT=4;
+function frame(now){
+ let dt=Math.min((now-lastT)/1000,3600);lastT=now;
+ if(s.r[0]&&dt<5){npcT-=dt;if(npcT<=0){npcT=rnd(4,10)*(anyJ()?1.6:1);spawnNPC()}ambT-=dt;if(ambT<=0){ambT=rnd(5,12);spawnPerson(Math.random()<.4)}}
+ while(dt>0){const d=Math.min(dt,.5);tick(d);dt-=d}
+ anim(Math.min((now-(frame.p||now))/1000,.1));frame.p=now;
+ bars();uiAcc+=1;if(uiAcc>=6){uiAcc=0;ui()}skyAcc+=1;if(skyAcc>=15){skyAcc=0;sky()}
+ requestAnimationFrame(frame);
+}
+
+/* ---------- achievements ---------- */
+const ACH=[
+ ['first','Unang benta','Make your first sale',()=>s.life>0],
+ ['kendi100','Kendi king','Own 100 kendi',()=>s.p[0].n>=100],
+ ['mgr','May bantay na','Hire your first helper',()=>s.p.some(o=>o.m)],
+ ['allp','Kumpletong paninda','Stock all 8 paninda',()=>s.p.every(o=>o.n>0)],
+ ['allmgr','Buong pamilya','Every paninda has a bantay',()=>s.p.every(o=>o.m)],
+ ['jeep1','Unang pasada','Buy your first jeepney',()=>anyJ()],
+ ['jeep100','Hari ng kalsada','Run 100 jeepneys',()=>s.r.reduce((a,o)=>a+o.n,0)>=100],
+ ['allr','Lahat ng ruta','Run every route',()=>s.r.every(o=>o.n>0)],
+ ['barker','Barker squad','Every route has a barker',()=>s.r.every(o=>o.b)],
+ ['m1','Milyonaryo','Earn ₱1M in total',()=>s.life>=1e6],
+ ['b1','Bilyonaryo','Earn ₱1B in total',()=>s.life>=1e9],
+ ['t1','Trilyonaryo','Earn ₱1T in total',()=>s.life>=1e12],
+ ['suki','Suki ng bayan','Reach 90 suki rep',()=>s.rep>=90],
+ ['lend10','Mabait na kapitbahay','Lend on credit 10 times',()=>s.st.lent>=10],
+ ['repaid10','Tapat na listahan','Get repaid 10 times',()=>s.st.repaid>=10],
+ ['typh','Matibay','Weather a typhoon',()=>s.st.typh>0],
+ ['pay','Sweldo na!','Reach your first payday',()=>s.st.pay>0],
+ ['coin10','Swerte!','Grab 10 lucky coins',()=>s.st.coins>=10],
+ ['tap1k','Kamay na bakal','Sell 1,000 times by hand',()=>s.taps>=1000],
+ ['abuso','Abusado','Set patong to 80% or more',()=>s.patong>=.8],
+ ['scam','Hindi uto-uto','Delete a scam text',()=>s.st.scam>0],
+ ['pam','Pamana','Hand the store to the next generation',()=>s.gen>1],
+ ['hour','Tambay','Play for one hour',()=>s.clock>=3600],
+];
+function checkAch(){for(const[a,n,d,t]of ACH){if(!s.ach[a]&&t()){s.ach[a]=1;toast(`Badge: <b>${n}</b> (+1% income)`);snd('ach');log(`Badge earned: ${n}.`);if(s.tab==='stats')dirtyTab=1}}}
+const medal=(on,i)=>`<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M12 0h7l-3 16h-6zM28 0h-7l3 16h6z" fill="${on?['#d61f35','#1638b8','#2fbf71'][i%3]:'#9aa0b3'}"/><circle cx="20" cy="27" r="14" fill="${on?'#ffd23f':'#c9cdd8'}" stroke="${on?'#b88400':'#9aa0b3'}" stroke-width="3"/><polygon points="${starPts(20,27,7,3)}" fill="${on?'#b88400':'#9aa0b3'}"/></svg>`;
+
+/* ---------- tabs and panes ---------- */
+const TABS=[['store','Tindahan'],['jeep','Jeepney'],['ledger','Listahan'],['up','Upgrades'],['pam','Pamana'],['stats','Tala']];
+let dirtyTab=1,refs={p:[],r:[]},ro=null;
+function tabsHTML(){$('#tabs').innerHTML=TABS.map(([k,n])=>`<button class="tab" role="tab" id="t-${k}" data-tab="${k}" aria-selected="${s.tab===k}">${n}<span class="bd" hidden></span></button>`).join('')}
+function setTab(t){s.tab=t;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));dirtyTab=1;render()}
+const segHTML=()=>`<div class="seg" role="group" aria-label="Buy amount">${[1,10,100,'max'].map(v=>`<button data-bm="${v}" aria-pressed="${s.buy===v}">${v==='max'?'MAX':'×'+v}</button>`).join('')}</div>`;
+function cardP(i){const p=P[i],o=s.p[i];
+ if(!o.n)return `<article class="card lock" style="--pc:${p.col}" data-pi="${i}"><div class="ico">${ring()}${icon(p.id)}</div><div class="ct"><div class="nm"><b>${p.name}</b></div><div class="sub">${p.en}. Each sale earns about ${peso(p.rev*storeM(i))} every ${fmtT(p.t)}.</div></div><div class="acts"><button class="btn" data-unl="${i}" data-k="ub"><span>Buksan</span><b class="num">${peso(p.cost)}</b></button></div></article>`;
+ return `<article class="card${i===0&&!o.m&&s.taps<3&&s.life<20?' pulse':''}" style="--pc:${p.col}" data-pi="${i}">
+ <button class="ico" data-tap="${i}" aria-label="Sell ${p.name}">${ring()}${icon(p.id)}</button>
+ <div class="ct"><div class="nm"><b>${p.name}</b><span class="lv num" data-k="lv"></span></div><div class="sub">${p.en}</div>
+ <div class="pl"><span class="num" data-k="rev"></span><span class="num tm" data-k="tm"></span></div><div class="prog"><i data-k="bar"></i></div>
+ <div class="ms"><span data-k="ms"></span><em><i data-k="msb"></i></em></div></div>
+ <div class="acts"><button class="btn" data-buy="${i}" data-k="buy"><span data-k="bn"></span><b class="num" data-k="bc"></b></button>${o.m?`<span class="tag">${p.mgr} is minding it</span>`:`<button class="btn blue" data-hire="${i}" data-k="hire"><span>Hire ${p.mgr}</span><b class="num">${peso(p.mc)}</b></button>`}</div></article>`}
+function storeHTML(){const vis=[];let lk=0;P.forEach((p,i)=>{if(s.p[i].n)vis.push(i);else if(lk<2){vis.push(i);lk++}});
+ return `<div class="hrow"><h2>Mga paninda</h2>${segHTML()}</div>
+ <div class="cards">${vis.map(cardP).join('')}</div>${vis.length<P.length?'<p class="more">More paninda appear as your store grows.</p>':''}
+ <div class="tool"><div class="th"><h2>Patong</h2><output id="patO" class="big num"></output></div>
+ <p class="hint">Your markup on every item. More patong earns more per sale today, but suki slowly drift to the next tindahan. The dashed line is where you are now.</p>
+ <input type="range" id="patR" min="5" max="100" step="1" value="${Math.round(s.patong*100)}" aria-label="Patong percent">
+ <div class="fig"><svg id="patC" aria-label="Profit multiplier by patong, today and in the long run"></svg></div>
+ <div class="row3"><div><span>Profit now</span><b id="patNow" class="num"></b></div><div><span>Long-run profit</span><b id="patLR" class="num"></b></div><div><span>Suki rep</span><b id="patRep" class="num"></b></div></div>
+ <button class="btn red tapb" id="tapB">Benta! <span id="tapV"></span></button></div>`}
+function cardR(i){const r=R[i],o=s.r[i];
+ if(!o.n)return `<article class="card jc lock" data-ri="${i}"><div class="ico jico">${miniJeep(o.c)}</div><div class="ct"><div class="nm"><b>${r.name}</b></div><div class="sub">About ${peso(r.rev*glob())} gross per trip, every ${fmtT(r.t)}.</div></div><div class="acts"><button class="btn" data-junl="${i}" data-k="ub"><span>Buy first jeep</span><b class="num">${peso(r.cost)}</b></button></div></article>`;
+ return `<article class="card jc" style="--pc:${o.c==='#e9edf2'?'#9aa3b5':o.c}" data-ri="${i}">
+ <button class="ico jico" data-go="${i}" aria-label="Dispatch a trip on ${r.name}">${miniJeep(o.c)}<span class="jbar"><i data-k="jb"></i></span></button>
+ <div class="ct"><div class="nm"><b>${r.name}</b><span class="lv num" data-k="lv"></span></div><div class="sub">“${esc(o.sg)}” · <button class="lnk" data-edit="${i}">Customize</button></div>
+ <div class="pl"><span class="num" data-k="rev"></span><span class="num tm" data-k="tm"></span></div><div class="prog"><i data-k="bar"></i></div>
+ <div class="ms"><span data-k="ms"></span><em><i data-k="msb"></i></em></div></div>
+ <div class="acts"><button class="btn" data-jbuy="${i}" data-k="buy"><span data-k="bn"></span><b class="num" data-k="bc"></b></button>${o.b?`<span class="tag">${r.bk} is barking</span>`:`<button class="btn blue" data-bark="${i}" data-k="hire"><span>Barker ${r.bk}</span><b class="num">${peso(r.bc)}</b></button>`}</div></article>`}
+function jeepHTML(){const any=anyJ();const vis=[];let lk=0;R.forEach((r,i)=>{if(s.r[i].n)vis.push(i);else if(lk<1){vis.push(i);lk++}});
+ return `${any?'':`<div class="tool teaser"><div><h2>Pasada na!</h2><p>Every sari-sari fortune ends in a jeepney fleet. Buy your first jeep for ${peso(R[0].cost)}, tap it to send it on a trip, then hire a barker to keep it running. Watch the diesel price: fuel comes out of every fare.</p></div>${miniJeep('#d61f35')}</div>`}
+ <div class="hrow"><h2>Mga ruta</h2>${segHTML()}</div>
+ <div class="cards">${vis.map(cardR).join('')}</div>${vis.length<R.length?'<p class="more">More routes open as your fleet grows.</p>':''}
+ <div class="tool"><div class="th"><h2>Pamasahe</h2><output id="fareO" class="big num"></output></div>
+ <p class="hint">Fare as a share of the official LTFRB rate. Cheap fares fill seats; above 110% the inspectors may fine you. Rain and rush hour bring more riders, so the best fare moves through the day.</p>
+ <input type="range" id="fareR" min="80" max="150" step="1" value="${Math.round(s.fare*100)}" aria-label="Fare percent of official rate">
+ <div class="fig"><svg id="fareC" aria-label="Net earnings per trip by fare"></svg></div>
+ <div class="row3"><div><span>Ridership</span><b id="ridV" class="num"></b></div><div><span>Diesel / liter</span><b id="dslV" class="num"></b></div><div><span>Fuel share</span><b id="fuelV" class="num"></b></div></div>
+ <label class="sw"><input type="checkbox" id="nightC" ${s.night?'checked':''}><span>Night service, 10 PM to 5 AM</span></label><p class="hint" id="nightH"></p></div>`}
+function ledgerHTML(){const r=s.req;const days=nextPay()-s.day;
+ const rows=s.ledger.map((e,j)=>{const nb=s.nb[e.w];const lab={open:'Hindi pa bayad',late:'Late',paid:'Bayad na',default:'Tinakbuhan'}[e.st];return `<tr><td data-l="Pangalan">${esc(nb.n)}</td><td class="r num" data-l="Halaga">${peso(e.a)}</td><td data-l="Due">Araw ${e.d}</td><td class="st-${e.st}" data-l="Status">${lab}</td><td class="r" data-l="">${e.st==='open'||e.st==='late'?`<button data-col="${j}" ${e.k?'disabled':''}>${e.k?'Nasingil na':'Singilin'}</button>`:''}</td></tr>`}).join('');
+ return `${r?`<div class="tool req"><div class="av" style="--a:${AVC[r.w%8]}">${initials(s.nb[r.w].n)}</div><div><b>${esc(s.nb[r.w].n)}</b> <span class="stars" aria-label="Trust ${s.nb[r.w].t} of 5">${stars(s.nb[r.w].t)}</span><p class="q">“${esc(r.m)}”</p><p class="hint">Wants <b>${peso(r.a)}</b> on credit until sweldo, Araw ${nextPay()}. Good payers add a little pasalubong. <span id="reqT"></span></p></div><div class="acts"><button class="btn red" data-lend ${s.cash<r.a?'disabled':''}><span>${s.cash<r.a?'Kulang ang pera':'Ilista (lend)'}</span><b class="num">${peso(r.a)}</b></button><button class="btn ghost" data-dec>Pasensya na</button></div></div>`:`<div class="tool"><p class="hint" style="margin:0">Nobody is asking for credit right now. Neighbors drop by every minute or two once the store is busy. Saying yes builds suki rep; saying no costs a little.</p></div>`}
+ <div class="hrow"><h2>Listahan</h2><span class="hint">Next sweldo: Araw ${nextPay()}, in ${days} day${days===1?'':'s'}. Debts are settled then.</span></div>
+ <div class="note"><table class="stack"><thead><tr><th>Pangalan</th><th class="r">Halaga</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5">Walang utang. Malinis ang listahan.</td></tr>'}</tbody></table></div>
+ <div class="hrow"><h2>Mga kapitbahay</h2><span class="hint">Trust rises when they pay and drops when they don't.</span></div>
+ <div class="nbs">${s.nb.map((n,i)=>`<div class="nb"><div class="av" style="--a:${AVC[i%8]}">${initials(n.n)}</div><div><b>${esc(n.n)}</b><span class="stars" aria-label="Trust ${n.t} of 5">${stars(n.t)}</span></div></div>`).join('')}</div>
+ <div class="row3" style="margin-top:16px"><div><span>Times lent</span><b class="num">${s.st.lent}</b></div><div><span>Total lent</span><b class="num">${peso(s.st.lentAmt)}</b></div><div><span>Repaid</span><b class="num">${s.st.repaid}</b></div><div><span>Tinakbuhan</span><b class="num">${s.st.def}</b></div></div>`}
+function upHTML(){const un=U.filter(u=>!s.up[u.id]),own=U.filter(u=>s.up[u.id]);
+ return `<div class="hrow"><h2>Pa-upgrade</h2><span class="hint">${own.length} of ${U.length} bought</span></div>
+ ${un.length?`<div class="ugrid">${un.slice(0,12).map(u=>`<div class="up"><div class="ui">${upIco(u)}</div><b>${u.n}</b><p>${u.d}</p><button class="btn" data-up="${u.id}" data-uc="${u.c}"><span>Bilhin</span><b class="num">${peso(u.c)}</b></button></div>`).join('')}</div>`:'<p class="more">Every upgrade bought. Ang galing!</p>'}
+ ${own.length?`<details class="tool"><summary>Nabili na (${own.length})</summary><ul class="owned">${own.map(u=>`<li><b>${u.n}</b>: ${u.d}</li>`).join('')}</ul></details>`:''}`}
+function pamHTML(){const nx=OWNERS[s.gen%OWNERS.length];const chain=[...s.line.slice(-4),s.owner];
+ return `<div class="tool"><div class="pam-top"><div><span>Henerasyon</span><b>${s.gen}</b></div><div><span>Pamana points</span><b class="num">${s.pam}</b></div><div><span>Income bonus</span><b class="num">+${s.pam*2}%</b></div><div><span>Badges</span><b class="num">+${Object.keys(s.ach).length}%</b></div></div>
+ <div class="line">${chain.map((n,i)=>`<span class="gn${i===chain.length-1?' cur':''}"><span class="av" style="--a:${AVC[(s.gen-chain.length+i+8)%8]}">${initials(n)}</span>${esc(n)}</span><span class="ar">→</span>`).join('')}<span class="gn nx"><span class="av" style="--a:#9aa0b3">${initials(nx)}</span>${nx}</span></div>
+ <p>Hand the store down and the next generation starts fresh: cash, paninda, jeeps and upgrades reset. Everything the family has ever earned becomes Pamana points, each worth <b>+2% income forever</b>. Badges, neighbors' trust and your records stay.</p>
+ <div class="claim"><span>Handing over now gives</span><b id="pamC" class="num"></b><span class="hint" id="pamN"></span></div>
+ <button class="btn red" id="pamB" style="width:100%;justify-content:center"><span>Ipamana kay ${nx}</span></button></div>`}
+function statsHTML(){const tj=s.r.reduce((a,o)=>a+o.n,0);const na=Object.keys(s.ach).length;
+ const kv=[['Lifetime earnings',peso(s.life)],['Best income',peso(s.st.maxPS)+'/s'],['Hand sales',s.taps.toLocaleString('en-US')],['Paninda levels',totalLv().toLocaleString('en-US')],['Jeepneys',tj],['Trips run',fmt(s.st.trips)],['Lucky coins',s.st.coins],['Typhoons',s.st.typh],['Paydays',s.st.pay],['Play time',fmtT(s.clock)]];
+ return `<div class="hrow"><h2>Kita, nitong huli</h2><span class="hint">Income per second, sampled every 10 seconds</span></div>
+ <div class="tool" style="margin-top:0"><div class="fig" style="min-height:180px"><svg id="histC" aria-label="Income history"></svg></div>${s.hist.length<2?'<p class="hint">The chart fills in as you play.</p>':''}</div>
+ <div class="kv">${kv.map(([a,b])=>`<div><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
+ <div class="hrow" style="margin-top:22px"><h2>Mga badge</h2><span class="hint">${na} of ${ACH.length}, each +1% income</span></div>
+ <div class="ach">${ACH.map(([a,n,d],i)=>`<div class="ac${s.ach[a]?'':' off'}">${medal(s.ach[a],i)}<div><b>${n}</b><small>${d}</small></div></div>`).join('')}</div>`}
+const PANES={store:storeHTML,jeep:jeepHTML,ledger:ledgerHTML,up:upHTML,pam:pamHTML,stats:statsHTML};
+function render(){
+ const pane=$('#pane');pane.innerHTML=PANES[s.tab]();pane.setAttribute('aria-labelledby','t-'+s.tab);dirtyTab=0;
+ const grab=sel=>[...pane.querySelectorAll(sel)].map(el=>({i:+(el.dataset.pi??el.dataset.ri),el,k:Object.fromEntries([...el.querySelectorAll('[data-k]')].map(e=>[e.dataset.k,e])),ring:el.querySelector('.fgc')}));
+ refs={p:grab('[data-pi]'),r:grab('[data-ri]')};
+ const pr=$('#patR');if(pr)pr.oninput=()=>{s.patong=pr.value/100;drawCharts();ui()};
+ const fr=$('#fareR');if(fr)fr.oninput=()=>{s.fare=fr.value/100;drawCharts();ui()};
+ const nc=$('#nightC');if(nc)nc.onchange=()=>{s.night=nc.checked?1:0;ui()};
+ if(ro)ro.disconnect();ro=new ResizeObserver(drawCharts);pane.querySelectorAll('.fig').forEach(f=>ro.observe(f));
+ ui();drawCharts();
+}
+
+/* ---------- charts ---------- */
+function chart(el,c){const W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;const L=8,Rm=c.rm??(W<420?62:84),T=14,B=26,iw=W-L-Rm,ih=H-T-B;if(iw<40)return;
+ let lo=Infinity,hi=-Infinity;for(const se of c.s)for(const v of se.v){lo=Math.min(lo,v);hi=Math.max(hi,v)}if(c.zero){lo=Math.min(lo,0)}if(hi-lo<1e-9)hi=lo+1;const pad=(hi-lo)*.1;hi+=pad;lo=c.ymin!=null?Math.max(c.ymin,lo-pad):lo-pad;
+ const X=i=>L+i/(c.n-1)*iw,Y=v=>T+(1-(v-lo)/(hi-lo))*ih;let h='';
+ if(c.band){const[a,b]=c.band;h+=`<rect class="bandr" x="${L+a*iw}" y="${T}" width="${(b-a)*iw}" height="${ih}"/><text x="${L+b*iw-6}" y="${T+16}" text-anchor="end">${c.bandL}</text>`}
+ if(c.zero&&lo<0&&hi>0)h+=`<line class="zl" x1="${L}" x2="${L+iw}" y1="${Y(0)}" y2="${Y(0)}"/><text x="${L+4}" y="${Y(0)-6}">break-even</text>`;
+ const labs=[];
+ c.s.forEach(se=>{const d=se.v.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('');if(se.area)h+=`<path class="ar" d="${d}L${X(c.n-1)} ${T+ih}L${L} ${T+ih}Z"/>`;h+=`<path class="ln ${se.c}" d="${d}"/>`;if(se.name)labs.push({y:Y(se.v[se.v.length-1])+4,t:se.name,c:se.c})});
+ labs.sort((a,b)=>a.y-b.y);for(let i=1;i<labs.length;i++)if(labs[i].y-labs[i-1].y<16)labs[i].y=labs[i-1].y+16;labs.forEach(l=>h+=`<text class="${l.c}t" x="${L+iw+8}" y="${l.y.toFixed(1)}">${l.t}</text>`);
+ if(c.mk!=null){const mx=L+clamp(c.mk,0,1)*iw;h+=`<line class="mk" x1="${mx}" x2="${mx}" y1="${T}" y2="${T+ih}"/>`;c.s.forEach(se=>{if(se.mv!=null)h+=`<circle class="dot ${se.c}" cx="${mx}" cy="${Y(se.mv)}" r="6"/>`})}
+ (c.xl||[]).forEach(([f,t])=>{h+=`<text x="${L+f*iw}" y="${H-6}" text-anchor="${f<.05?'start':f>.95?'end':'middle'}">${t}</text>`});
+ el.innerHTML=h}
+function drawCharts(){
+ const pc=$('#patC');if(pc){const n=40,xs=[...Array(n)].map((_,i)=>.05+i/(n-1)*.95);chart(pc,{n,s:[{v:xs.map(p=>patF(p)*repF(s.rep)),c:'c1',name:'Today',mv:patF(s.patong)*repF(s.rep)},{v:xs.map(p=>patF(p)*repF(repT(p))),c:'c2',name:'Long run',mv:patF(s.patong)*repF(repTarget())}],mk:(s.patong-.05)/.95,ymin:0,xl:[[0,'5%'],[(.25-.05)/.95,'25%'],[(.5-.05)/.95,'50%'],[1,'100%']]})}
+ const fc=$('#fareC');if(fc){const n=36,xs=[...Array(n)].map((_,i)=>.8+i/(n-1)*.7),fu=fuelShare(),hj=hourJeep();chart(fc,{n,s:[{v:xs.map(f=>f*rider(f)*hj-fu),c:'c1',name:'Net/trip',mv:s.fare*rider(s.fare)*hj-fu}],mk:(s.fare-.8)/.7,band:[(1.1-.8)/.7,1],bandL:'LTFRB risk',zero:1,xl:[[0,'80%'],[(1-.8)/.7,'100%'],[1,'150%']]})}
+ const hc=$('#histC');if(hc&&s.hist.length>1)chart(hc,{n:s.hist.length,rm:12,s:[{v:s.hist,c:'c1',area:1}],ymin:0,xl:[[0,fmtT((s.hist.length-1)*10)+' ago'],[1,'now']]});
+}
+
+/* ---------- ui ---------- */
+let chartAcc=0;
+function bars(){
+ for(const c of refs.p){const o=s.p[c.i];if(!o.n||!c.k.bar)continue;const fast=o.m&&pTime(c.i)<.2;if(fast!==c.f){c.f=fast;c.el.classList.toggle('fast',fast)}const w=fast?1:o.pr;c.k.bar.style.width=(w*100).toFixed(1)+'%';if(c.ring)c.ring.style.strokeDashoffset=(176*(1-w)).toFixed(1)}
+ const ht=halted();for(const c of refs.r){const o=s.r[c.i];if(!o.n||!c.k.bar)continue;const fast=o.b&&jTime(c.i)<.2&&!ht;if(fast!==c.f){c.f=fast;c.el.classList.toggle('fast',fast)}const w=fast?1:o.pr;c.k.bar.style.width=(w*100).toFixed(1)+'%';if(c.k.jb)c.k.jb.style.width=(w*100).toFixed(1)+'%'}
+}
+function msUI(k,n){const mi=msInfo(n);if(!k.ms)return;k.ms.textContent=mi.nx?`${n}/${mi.nx}: ${mi.nxt}`:'Every milestone reached';k.msb.style.width=mi.nx?((n-mi.pv)/(mi.nx-mi.pv)*100).toFixed(0)+'%':'100%'}
+function ui(){
+ if(dirtyTab){render();return}
+ const ps=perSec();if(ps>s.st.maxPS)s.st.maxPS=ps;$('#cash').textContent=peso(s.cash);const pe=$('#ps');pe.textContent=(ps<0?'':'+')+peso(ps)+' / sec';pe.classList.toggle('neg',ps<0);
+ const wxn={sun:'Maaraw',cloud:'Maulap',rain:'Umuulan',storm:'Bagyo!'}[s.wx];
+ $('#hClock').textContent=`Araw ${s.day} · ${clk(s.gm)}`;$('#hWx').textContent=wxn;$('#hWx').className=s.wx==='storm'?'hot':'';
+ const dj=$('#hDsl');dj.hidden=!anyJ();dj.textContent=`Diesel ₱${s.diesel.toFixed(2)}`;
+ const tg=$('#hTag');const sw=s.boosts.find(b=>b.n&&b.n.startsWith('Sweldo'));const tagT=sw?sw.n.replace(/ ×\d/,''):halted()&&anyJ()?'Jeeps parked':anyJ()&&rush()?'Rush hour':'';tg.hidden=!tagT;tg.textContent=tagT;tg.className=sw?'gold':'hot';
+ $('#bub').hidden=!s.req||s.tab==='ledger';
+ // tab badges
+ const bd=document.querySelectorAll('.tab .bd');const nU=U.filter(u=>!s.up[u.id]&&s.cash>=u.c).length;const cl=pamClaim();
+ const badges={ledger:s.req?'1':'',up:nU?String(nU):'',pam:cl>Math.max(4,s.pam)?'+'+fmt(cl):''};
+ bd.forEach(b=>{const t=b.parentElement.dataset.tab;const v=badges[t]||'';if(b.textContent!==v)b.textContent=v;b.hidden=!v});
+ // side
+ const rt=repTarget();$('#repBar').style.width=s.rep.toFixed(1)+'%';$('#repTgt').style.left=`calc(${rt.toFixed(1)}% - 1px)`;
+ $('#repTxt').textContent=`${Math.round(s.rep)} / 100 · income ×${repF(s.rep).toFixed(2)}`;const dir=rt-s.rep;$('#repDir').textContent=Math.abs(dir)<1?'Steady':dir>0?'Rising':'Falling';$('#repDir').className=Math.abs(dir)<1?'':dir>0?'good':'neg';
+ const days=nextPay()-s.day;$('#payTxt').textContent=`Next sweldo: Araw ${nextPay()} (${days} day${days===1?'':'s'}). The black tick is where rep is heading at ${Math.round(s.patong*100)}% patong.`;
+ sideUI();
+ if(newsDirty){newsDirty=0;$('#news').innerHTML=s.news.map(n=>`<li><small>Araw ${n.d} · ${clk(n.g)}</small>${esc(n.t)}</li>`).join('')}
+ // pane fields
+ for(const c of refs.p){const i=c.i,o=s.p[i],p=P[i],k=c.k;if(!o.n){if(k.ub)k.ub.disabled=s.cash<p.cost;continue}
+  k.lv.textContent='Lv '+o.n;k.rev.textContent=peso(pRev(i))+' / benta';const t=pTime(i);k.tm.textContent=o.m?(t<.2?'Nonstop':fmtT(t*(1-o.pr))):o.on?fmtT(t*(1-o.pr)):'Tap to sell';
+  const kk=buyAmt(p.cost,p.g,o.n),cost=costN(p.cost,p.g,o.n,kk);k.bn.textContent='Bili ×'+kk;k.bc.textContent=peso(cost);k.buy.disabled=cost>s.cash;if(k.hire)k.hire.disabled=s.cash<p.mc;msUI(k,o.n)}
+ const ht=halted();
+ for(const c of refs.r){const i=c.i,o=s.r[i],r=R[i],k=c.k;if(!o.n){if(k.ub)k.ub.disabled=s.cash<r.cost;continue}
+  k.lv.textContent=o.n+(o.n>1?' jeeps':' jeep');const net=jNet(i);k.rev.textContent=peso(net)+' net / trip';k.rev.classList.toggle('neg',net<0);const t=jTime(i);
+  k.tm.textContent=ht?'Parked':o.b?(t<.2?'Nonstop':fmtT(t*(1-o.pr))):o.on?fmtT(t*(1-o.pr)):'Tap jeep to go';
+  const kk=buyAmt(r.cost,r.g,o.n),cost=costN(r.cost,r.g,o.n,kk);k.bn.textContent='Jeep ×'+kk;k.bc.textContent=peso(cost);k.buy.disabled=cost>s.cash;if(k.hire)k.hire.disabled=s.cash<r.bc;msUI(k,o.n)}
+ if(s.tab==='store'){const po=$('#patO');if(po){po.textContent=Math.round(s.patong*100)+'%';$('#patNow').textContent='×'+(patF(s.patong)*repF(s.rep)).toFixed(2);$('#patLR').textContent='×'+(patF(s.patong)*repF(repTarget())).toFixed(2);$('#patRep').textContent=`${Math.round(s.rep)} → ${Math.round(repTarget())}`;$('#tapV').textContent='+'+peso(tapV())+' per tap'}}
+ if(s.tab==='jeep'){const fo=$('#fareO');if(fo){fo.textContent=Math.round(s.fare*100)+'%';$('#ridV').textContent=Math.round(rider(s.fare)*100)+'%'+(rush()?' (rush)':'');const tr=s.dHist.length>1?s.diesel-s.dHist[s.dHist.length-2]:0;$('#dslV').textContent=`₱${s.diesel.toFixed(2)} ${tr>.05?'▲':tr<-.05?'▼':''}`;$('#fuelV').textContent=Math.round(fuelShare()*100)+'% of base';
+  const nn=.35*rider(s.fare)*s.fare-fuelShare();$('#nightH').textContent=nn<0?`At night only a third of riders show up. At this fare and diesel price, night trips lose about ${Math.round(-nn*100)}% of base fare each: consider parking.`:`At night only a third of riders show up, but night trips still clear about ${Math.round(nn*100)}% of base fare after fuel.`;$('#nightH').className='hint'+(nn<0?' neg':'')}}
+ if(s.tab==='ledger'&&s.req){const rt2=$('#reqT');if(rt2)rt2.textContent=`Leaves in ${Math.max(0,Math.ceil(s.req.x-s.clock))}s.`}
+ if(s.tab==='up')document.querySelectorAll('[data-up]').forEach(b=>b.disabled=s.cash<+b.dataset.uc);
+ if(s.tab==='pam'){const c=pamClaim();const pc=$('#pamC');if(pc){pc.textContent=`+${fmt(c)} pts`;const nxt=1e6*(pamTotal()+1)**2;$('#pamN').textContent=`(+${c*2}% income). Next point at ${peso(nxt)} lifetime.`;$('#pamB').disabled=c<1}}
+ chartAcc++;if(chartAcc>=10){chartAcc=0;if(s.tab==='store'||s.tab==='jeep'||s.tab==='stats')drawCharts()}
+}
+let lastSide='';
+function sideUI(){const now=s.clock;const g={};for(const b of s.boosts){const key=b.n||b.t;if(!g[key]||g[key].u<b.u)g[key]=b}const list=Object.values(g);
+ const sig=list.map(b=>b.n).join('|');if(sig!==lastSide||sideDirty){lastSide=sig;sideDirty=0;$('#boosts').innerHTML=list.length?list.map(b=>`<div class="bst${b.m<1?' bad':''}"><div><span>${esc(b.n||b.t)}</span><span class="num" data-u="${b.u}"></span></div><em><i data-u2="${b.u}" data-d="${b.d}"></i></em></div>`).join(''):'<p class="none">No boosts active. Watch for lucky coins on the street, fiestas, and sweldo days.</p>'}
+ document.querySelectorAll('#boosts [data-u]').forEach(e=>e.textContent=Math.max(0,Math.ceil(+e.dataset.u-now))+'s');
+ document.querySelectorAll('#boosts [data-u2]').forEach(e=>e.style.width=clamp((+e.dataset.u2-now)/+e.dataset.d*100,0,100).toFixed(0)+'%')}
+
+/* ---------- dialogs ---------- */
+function editJeep(i){const o=s.r[i];let col=o.c;modal({title:'Customize your jeep',esc:1,body:`<label class="fld"><span>Painted sign</span><input id="sgIn" maxlength="20" value="${esc(o.sg)}"></label><div class="fld"><span>Body paint</span><div class="swt">${JCOL.map(c=>`<button data-sw="${c}" style="--c:${c}" aria-label="Paint ${c}" aria-pressed="${c===o.c}"></button>`).join('')}</div></div><p class="hint">Jeepney signs are a family tradition: a child's name, a prayer, a boast.</p>`,
+ click(e){const b=e.target.closest('[data-sw]');if(!b)return false;col=b.dataset.sw;document.querySelectorAll('[data-sw]').forEach(x=>x.setAttribute('aria-pressed',x===b));return true},
+ ch:[{t:'I-save',fn(){const v=($('#sgIn').value||'').trim();if(v)o.sg=v.slice(0,20);o.c=col;spawnJeep(i)}},{t:'Cancel'}]})}
+function settings(){let armed=0;modal({title:'Settings',esc:1,body:`<label class="fld"><span>Store owner's name (shown on the sign)</span><input id="ownIn" maxlength="22" value="${esc(s.owner)}"></label>
+ <div class="fld"><span>Save code</span><textarea id="expT" readonly aria-label="Your save code"></textarea></div><div class="mrow"><button class="btn" data-copy>Copy save code</button></div>
+ <div class="fld"><span>Load a save code</span><textarea id="impT" placeholder="Paste a save code here" aria-label="Save code to load"></textarea></div><div class="mrow"><button class="btn blue" data-imp>Load save</button><button class="btn ghost" data-rst>Erase everything</button></div><p class="hint" id="setMsg">Progress saves in this browser automatically.</p>`,
+ open(){try{$('#expT').value=btoa(unescape(encodeURIComponent(JSON.stringify(s))))}catch(e){}},
+ click(e){const b=e.target.closest('button');if(!b)return false;const m=$('#setMsg');
+  if('copy' in b.dataset){const t=$('#expT');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>m.textContent='Copied. Keep it somewhere safe.',()=>m.textContent='Select the code above and copy it manually.');return true}
+  if('imp' in b.dataset){try{const o=JSON.parse(decodeURIComponent(escape(atob($('#impT').value.trim()))));if(!o||!o.v)throw 0;s=merge(S0(),o);s.intro=1;recalc();renderShelf();setOwner();sceneProps();muteIcon();tabsHTML();newsDirty=1;save();nextModal();setTab(s.tab);toast('Save loaded.')}catch(err){m.textContent='That code did not work. Check that you pasted all of it.'}return true}
+  if('rst' in b.dataset){if(!armed){armed=1;b.textContent='Tap again to erase';b.classList.add('red');return true}s=S0();s.intro=1;recalc();renderShelf();setOwner();sceneProps();muteIcon();tabsHTML();newsDirty=1;log('A brand new tindahan opens.');save();nextModal();setTab('store');return true}
+  return false},
+ ch:[{t:'Done',fn(){const v=($('#ownIn').value||'').trim();if(v){s.owner=v.slice(0,22);setOwner()}}}]})}
+function askPam(){const c=pamClaim();if(c<1)return;const nx=OWNERS[s.gen%OWNERS.length];modal({art:'home',title:`Ipamana kay ${nx}?`,body:`<p>${esc(s.owner)} retires and ${nx} takes over a fresh store. You gain <b>${fmt(c)} Pamana points</b> (+${c*2}% income, forever).</p><p>Cash, paninda, jeeps and upgrades reset. Badges, records and neighbors' trust stay.</p>`,ch:[{t:'Ipamana na',fn(){doPam()}},{t:'Hindi pa'}]})}
+function doPam(){const nx=OWNERS[s.gen%OWNERS.length];const k={life:s.life,pam:pamTotal(),gen:s.gen+1,owner:nx,line:[...s.line,s.owner].slice(-20),ach:s.ach,st:s.st,nb:s.nb,mute:s.mute,intro:1,clock:s.clock,taps:s.taps,news:s.news,day:s.day,gm:s.gm,diesel:s.diesel,dHist:s.dHist,buy:s.buy,tab:'store'};
+ s=merge(S0(),k);recalc();renderShelf();setOwner();sceneProps();log(`${nx} takes over the tindahan. Henerasyon ${s.gen} begins.`);toast(`<b>Henerasyon ${s.gen}</b> begins with +${s.pam*2}% income.`);snd('ach');save();setTab('store')}
+function intro(){modal({cls:'letter',title:'Apo,',body:`<p>Ikaw na ang bahala sa tindahan. The store is yours now. A few things your Lola learned:</p><ul><li>Tap the kendi jar to sell, then buy more stock.</li><li>Hire a bantay so things sell while you rest.</li><li>Mind your patong. Too greedy and the suki go elsewhere.</li><li>Lend wisely. The listahan remembers everyone.</li><li>Save up for a jeep. Your Lolo always dreamed of a fleet.</li></ul><p>Ingat lagi,<br>Lola Ising</p>`,ch:[{t:'Buksan ang tindahan!',fn(){s.intro=1}}]})}
+function offline(){if(!s.t)return;const away=(Date.now()-s.t)/1000;if(away<90)return;s.boosts=[];s.req=null;const cap=M.offH*3600,used=Math.min(away,cap);const rate=Math.max(0,perSec());const g=rate*used*M.offE;
+ if(g>0){earn(g);modal({art:'home',title:'Habang wala ka…',body:`<p>You were away for ${fmtT(away)}. Your bantays and barkers earned <b>${peso(g)}</b>.</p>${away>cap?`<p class="hint">Offline earnings stop after ${M.offH} hours${M.offE<1?` and run at ${M.offE*100}%`:''}. An upgrade extends this.</p>`:M.offE<1?`<p class="hint">Offline earnings run at ${M.offE*100}% until you hire a pamangkin.</p>`:''}`,ch:[{t:'Salamat!'}]});log(`Earned ${peso(g)} while you were away.`)}}
+
+/* ---------- save ---------- */
+function save(){s.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+
+/* ---------- bind ---------- */
+function bind(){
+ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
+ $('#tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=TABS.findIndex(t=>t[0]===s.tab);const n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length][0];setTab(n);$('#t-'+n).focus()});
+ $('#pane').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.tap!=null)tapProd(+d.tap);else if(d.buy!=null)buyP(+d.buy);else if(d.unl!=null)unlockP(+d.unl);else if(d.hire!=null)hire(+d.hire);
+  else if(d.go!=null)dispatch(+d.go);else if(d.jbuy!=null)buyR(+d.jbuy);else if(d.junl!=null)unlockR(+d.junl);else if(d.bark!=null)bark(+d.bark);else if(d.edit!=null)editJeep(+d.edit);
+  else if(d.up)buyU(d.up);else if('lend' in d)lend();else if('dec' in d)decline();else if(d.col!=null)collect(+d.col);
+  else if(d.bm){s.buy=d.bm==='max'?'max':+d.bm;document.querySelectorAll('[data-bm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.bm===d.bm));ui()}
+  else if(b.id==='tapB')tapSell();else if(b.id==='pamB')askPam();
+  if(d.tap==null&&!d.bm&&b.id!=='tapB')ui()});
+ $('#hit').addEventListener('click',e=>{const r=ov.getBoundingClientRect();if(e.clientX||e.clientY)tapSell(e.clientX-r.left,e.clientY-r.top);else tapSell()});
+ $('#bub').addEventListener('click',()=>{setTab('ledger');$('#tabs').scrollIntoView({behavior:'smooth',block:'start'})});
+ $('#muteB').addEventListener('click',()=>{s.mute=s.mute?0:1;muteIcon();if(!s.mute)snd('buy')});
+ $('#setB').addEventListener('click',settings);
+ new ResizeObserver(placeOverlay).observe($('#scene'));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+ window.addEventListener('pagehide',save);
+}
+
+/* ---------- boot ---------- */
+function start(data){
+ let o=null;const hot=data&&data.s&&data.s.v?data.s:null;
+ if(hot)o=hot;else{try{const raw=localStorage.getItem(KEY);if(raw)o=JSON.parse(raw)}catch(e){}}
+ s=merge(S0(),o);recalc();
+ tabsHTML();buildScene();renderShelf();setOwner();muteIcon();bind();placeOverlay();sky();
+ if(o&&!hot)offline();
+ if(!s.intro)intro();
+ if(!s.news.length)log('Binuksan mo ang tindahan. Good luck!');
+ render();
+ lastT=performance.now();requestAnimationFrame(frame);setInterval(save,5000);
+ try{window.claude?.hot?.snapshot?.(()=>({s}))}catch(e){}
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{setOwner();placeOverlay()});
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
